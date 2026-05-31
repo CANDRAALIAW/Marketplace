@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:background="@color/surface_variant"
+    android:padding="8dp">
+
+    <TextView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1.0"
+        android:text="Periode/Waktu"
+        android:textStyle="bold"
+        android:textSize="11sp"
+        android:textColor="@color/text_secondary"/>
+
+    <TextView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="0.5"
+        android:text="Selesai"
+        android:textStyle="bold"
+        android:textSize="11sp"
+        android:textColor="@color/text_secondary"
+        android:gravity="center"/>
+
+    <TextView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="0.5"
+        android:text="Batal"
+        android:textStyle="bold"
+        android:textSize="11sp"
+        android:textColor="@color/text_secondary"
+        android:gravity="center"/>
+
+    <TextView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="0.5"
+        android:text="Total"
+        android:textStyle="bold"
+        android:textSize="11sp"
+        android:textColor="@color/text_secondary"
+        android:gravity="center"/>
+
+    <TextView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1.0"
+        android:text="Pendapatan"
+        android:textStyle="bold"
+        android:textSize="11sp"
+        android:textColor="@color/text_secondary"
+        android:gravity="end"/>
+</LinearLayout>

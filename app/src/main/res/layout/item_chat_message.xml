@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="8dp">
+
+    <!-- Incoming Message Bubble (Left) -->
+    <LinearLayout
+        android:id="@+id/layoutIncoming"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@drawable/bg_chat_incoming"
+        android:padding="12dp"
+        android:layout_marginEnd="64dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constrainedWidth="true">
+
+        <TextView
+            android:id="@+id/tvIncomingMessage"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/black"
+            android:textSize="15sp"
+            tools:text="Halo, mau tanya barang ini ready?" />
+
+        <TextView
+            android:id="@+id/tvIncomingTime"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginTop="4dp"
+            android:textColor="#757575"
+            android:textSize="10sp"
+            tools:text="10:30" />
+    </LinearLayout>
+
+    <!-- Outgoing Message Bubble (Right) -->
+    <LinearLayout
+        android:id="@+id/layoutOutgoing"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@drawable/bg_chat_outgoing"
+        android:padding="12dp"
+        android:layout_marginStart="64dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constrainedWidth="true">
+
+        <TextView
+            android:id="@+id/tvOutgoingMessage"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/white"
+            android:textSize="15sp"
+            tools:text="Ready kak, silakan diorder ya!" />
+
+        <TextView
+            android:id="@+id/tvOutgoingTime"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginTop="4dp"
+            android:textColor="#E0E0E0"
+            android:textSize="10sp"
+            tools:text="10:32" />
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

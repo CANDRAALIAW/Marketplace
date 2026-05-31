@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Primary Brand Colors - Modern Rose Pink -->
+    <color name="primary">#E91E8C</color>
+    <color name="primary_dark">#C2185B</color>
+    <color name="primary_light">#F48FB1</color>
+    <color name="primary_surface">#FCE4EC</color>
+
+    <!-- Accent - Soft Lavender Purple -->
+    <color name="accent">#EC407A</color>
+    <color name="accent_light">#F48FB1</color>
+
+    <!-- Background - Modern Neutral Gray -->
+    <color name="background">#F5F6F8</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_variant">#FFF0F5</color>
+
+    <!-- Text -->
+    <color name="text_primary">#2D1B2E</color>
+    <color name="text_secondary">#8B6B7A</color>
+    <color name="text_hint">#C4A0B0</color>
+    <color name="text_on_primary">#FFFFFF</color>
+
+    <!-- Status Colors -->
+    <color name="status_pending">#F59E0B</color>
+    <color name="status_paid">#3B82F6</color>
+    <color name="status_processing">#8B5CF6</color>
+    <color name="status_shipped">#06B6D4</color>
+    <color name="status_done">#10B981</color>
+    <color name="status_cancelled">#EF4444</color>
+
+    <!-- Rating Star -->
+    <color name="star_filled">#FBBF24</color>
+    <color name="star_empty">#E5E7EB</color>
+
+    <!-- Borders -->
+    <color name="divider">#F9C8D9</color>
+    <color name="border">#F0A0C0</color>
+
+    <!-- Overlay -->
+    <color name="overlay">#80000000</color>
+
+    <!-- Error / Success -->
+    <color name="error">#DC2626</color>
+    <color name="success">#16A34A</color>
+    <color name="warning">#D97706</color>
+
+    <!-- Material -->
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+    <color name="transparent">#00000000</color>
+</resources>

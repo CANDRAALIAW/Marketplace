@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Pilih Lokasi</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <!-- Google Fonts Outfit & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            font-family: 'Inter', sans-serif;
+            background-color: #F5F6F8;
+            overflow: hidden;
+        }
+        #map {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            z-index: 1;
+        }
+        /* Top Search Bar */
+        .search-container {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            right: 16px;
+            z-index: 10;
+            display: flex;
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            padding: 4px 8px 4px 16px;
+            align-items: center;
+        }
+        .search-input {
+            flex: 1;
+            border: none;
+            outline: none;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            color: #2D1B2E;
+            height: 36px;
+        }
+        .search-button {
+            background: #E91E8C;
+            border: none;
+            outline: none;
+            color: white;
+            border-radius: 50%;
+            width: 32dp;
+            height: 32px;
+            width: 32px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        /* Center Pin Overlay */
+        .center-pin {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -100%);
+            z-index: 5;
+            pointer-events: none;
+            margin-top: -15px; /* Offset for map projection center */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .pin-marker {
+            width: 36px;
+            height: 36px;
+            background: #E91E8C;
+            border-radius: 50% 50% 50% 0;
+            transform: rotate(-45deg);
+            box-shadow: -2px 2px 4px rgba(0,0,0,0.3);
+            border: 2px solid white;
+        }
+        .pin-marker::after {
+            content: '';
+            width: 12px;
+            height: 12px;
+            background: white;
+            position: absolute;
+            border-radius: 50%;
+            top: 12px;
+            left: 12px;
+        }
+        .pin-shadow {
+            width: 8px;
+            height: 4px;
+            background: rgba(0,0,0,0.25);
+            border-radius: 50%;
+            margin-top: -2px;
+        }
+        /* Bottom Info Sheet */
+        .bottom-sheet {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-top-left-radius: 24px;
+            border-top-right-radius: 24px;
+            box-shadow: 0 -4px 16px rgba(0,0,0,0.1);
+            z-index: 10;
+            padding: 20px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+        }
+        .sheet-handle {
+            width: 40px;
+            height: 4px;
+            background: #E5E7EB;
+            border-radius: 2px;
+            align-self: center;
+            margin-bottom: 16px;
+        }
+        .location-title {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 16px;
+            color: #2D1B2E;
+            margin-bottom: 8px;
+        }
+        .location-address {
+            font-size: 13px;
+            color: #8B6B7A;
+            line-height: 1.5;
+            margin-bottom: 20px;
+            min-height: 40px;
+            max-height: 80px;
+            overflow-y: auto;
+        }
+        .confirm-btn {
+            background: #E91E8C;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 14px;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 15px;
+            text-align: center;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(233, 30, 140, 0.2);
+            transition: background 0.2s;
+        }
+        .confirm-btn:active {
+            background: #C2185B;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Search Bar -->
+    <div class="search-container">
+        <input type="text" id="search-input" class="search-input" placeholder="Cari alamat atau lokasi..." />
+        <button id="search-button" class="search-button">🔍</button>
+    </div>
+
+    <!-- Map Container -->
+    <div id="map"></div>
+
+    <!-- Center Pin -->
+    <div class="center-pin">
+        <div class="pin-marker"></div>
+        <div class="pin-shadow"></div>
+    </div>
+
+    <!-- Bottom Sheet -->
+    <div class="bottom-sheet">
+        <div class="sheet-handle"></div>
+        <div class="location-title">Lokasi Terpilih</div>
+        <div id="location-address" class="location-address">Mengambil alamat...</div>
+        <button id="confirm-btn" class="confirm-btn">KONFIRMASI LOKASI</button>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script>
+        // Default center: Indonesia (Jakarta)
+        var defaultLat = -6.200000;
+        var defaultLng = 106.816666;
+        var map;
+        var geocodeTimeout;
+        var currentAddress = "";
+
+        // Parse initial coordinates if provided by Android
+        try {
+            if (window.Android) {
+                var initLat = window.Android.getInitialLatitude();
+                var initLng = window.Android.getInitialLongitude();
+                if (initLat && initLng) {
+                    defaultLat = parseFloat(initLat);
+                    defaultLng = parseFloat(initLng);
+                }
+            }
+        } catch(e) {}
+
+        // Initialize Map
+        map = L.map('map', {
+            zoomControl: false // Hide default zoom buttons for clean UI
+        }).setView([defaultLat, defaultLng], 16);
+
+        // Add OpenStreetMap Tile Layer
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        // Get address on map idle
+        map.on('moveend', function() {
+            var center = map.getCenter();
+            updateAddress(center.lat, center.lng);
+        });
+
+        // Initial address loading
+        updateAddress(defaultLat, defaultLng);
+
+        function updateAddress(lat, lng) {
+            document.getElementById('location-address').innerText = "Mengambil alamat...";
+            
+            // Debounce geocoding request to prevent API spamming
+            clearTimeout(geocodeTimeout);
+            geocodeTimeout = setTimeout(function() {
+                var url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`;
+                
+                fetch(url, {
+                    headers: {
+                        'User-Agent': 'EarthPetshopAndroidApp/1.0'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data && data.display_name) {
+                        currentAddress = data.display_name;
+                        // Clean up trailing details like country name to make it look nicer
+                        var parts = currentAddress.split(', ');
+                        if (parts.length > 3) {
+                            // Keep everything except postcode, country code, country
+                            parts = parts.slice(0, Math.max(3, parts.length - 3));
+                        }
+                        var displayAddress = parts.join(', ');
+                        document.getElementById('location-address').innerText = displayAddress;
+                    } else {
+                        currentAddress = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+                        document.getElementById('location-address').innerText = currentAddress;
+                    }
+                })
+                .catch(err => {
+                    currentAddress = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+                    document.getElementById('location-address').innerText = currentAddress;
+                });
+            }, 800);
+        }
+
+        // Search logic
+        function performSearch() {
+            var query = document.getElementById('search-input').value;
+            if (!query) return;
+            
+            document.getElementById('location-address').innerText = "Mencari lokasi...";
+            var url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`;
+            
+            fetch(url, {
+                headers: {
+                    'User-Agent': 'EarthPetshopAndroidApp/1.0'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data && data.length > 0) {
+                    var lat = parseFloat(data[0].lat);
+                    var lon = parseFloat(data[0].lon);
+                    map.setView([lat, lon], 16);
+                } else {
+                    alert("Lokasi tidak ditemukan");
+                    var center = map.getCenter();
+                    updateAddress(center.lat, center.lng);
+                }
+            })
+            .catch(err => {
+                alert("Gagal melakukan pencarian");
+                var center = map.getCenter();
+                updateAddress(center.lat, center.lng);
+            });
+        }
+
+        document.getElementById('search-button').addEventListener('click', performSearch);
+        document.getElementById('search-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                performSearch();
+            }
+        });
+
+        // Confirm Location Button
+        document.getElementById('confirm-btn').addEventListener('click', function() {
+            var center = map.getCenter();
+            var addressText = document.getElementById('location-address').innerText;
+            try {
+                if (window.Android) {
+                    window.Android.onLocationSelected(center.lat, center.lng, addressText);
+                }
+            } catch(e) {
+                console.log("Selected Location:", center.lat, center.lng, addressText);
+            }
+        });
+    </script>
+</body>
+</html>

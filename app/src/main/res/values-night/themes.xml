@@ -1,0 +1,14 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Dark theme inherits from main - pink stays consistent -->
+    <style name="Base.Theme.EarthPetshop" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">#E91E8C</item>
+        <item name="colorPrimaryDark">#C2185B</item>
+        <item name="colorPrimaryVariant">#C2185B</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">#EC407A</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="android:colorBackground">#1A0D12</item>
+        <item name="colorSurface">#2D1520</item>
+        <item name="colorOnSurface">#F8E4EC</item>
+    </style>
+</resources>

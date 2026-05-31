@@ -1,0 +1,26 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Big center pad -->
+    <path
+        android:fillColor="#E91E8C"
+        android:pathData="M12,11.5c-2.5,0 -4.5,1.8 -4.5,4c0,1.8 1.5,3.5 3.5,3.5c0.5,0 1,-0.2 1,-0.2s0.5,0.2 1,0.2c2,0 3.5,-1.7 3.5,-3.5C16.5,13.3 14.5,11.5 12,11.5z"/>
+    <!-- Toe 1 (Left) -->
+    <path
+        android:fillColor="#E91E8C"
+        android:pathData="M5.5,11c-0.8,0 -1.5,0.8 -1.5,1.8c0,1 0.7,1.8 1.5,1.8c0.8,0 1.5,-0.8 1.5,-1.8C7,11.8 6.3,11 5.5,11z"/>
+    <!-- Toe 2 (Left-Middle) -->
+    <path
+        android:fillColor="#E91E8C"
+        android:pathData="M9,7.5c-0.8,0 -1.5,0.8 -1.5,1.8c0,1 0.7,1.8 1.5,1.8s1.5,-0.8 1.5,-1.8C10.5,8.3 9.8,7.5 9,7.5z"/>
+    <!-- Toe 3 (Right-Middle) -->
+    <path
+        android:fillColor="#E91E8C"
+        android:pathData="M15,7.5c-0.8,0 -1.5,0.8 -1.5,1.8c0,1 0.7,1.8 1.5,1.8s1.5,-0.8 1.5,-1.8C16.5,8.3 15.8,7.5 15,7.5z"/>
+    <!-- Toe 4 (Right) -->
+    <path
+        android:fillColor="#E91E8C"
+        android:pathData="M18.5,11c-0.8,0 -1.5,0.8 -1.5,1.8c0,1 0.7,1.8 1.5,1.8c0.8,0 1.5,-0.8 1.5,-1.8C20,11.8 19.3,11 18.5,11z"/>
+</vector>

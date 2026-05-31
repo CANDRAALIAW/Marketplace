@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+<!--    <uses-feature-->
+<!--        android:name="android.hardware.camera"-->
+<!--        android:required="false" />-->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@drawable/chatgpt_image_26_mei_2026__21_36_26"
+        android:label="@string/app_name"
+        android:roundIcon="@drawable/chatgpt_image_26_mei_2026__21_36_26"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.EarthPetshop"
+        android:usesCleartextTraffic="true"
+        tools:targetApi="31">
+
+        <!-- Splash -->
+        <activity
+            android:name=".ui.SplashActivity"
+            android:exported="true"
+            android:theme="@style/Theme.EarthPetshop.Splash">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Auth -->
+        <activity android:name=".ui.auth.LoginActivity" android:exported="false" />
+        <activity android:name=".ui.auth.RegisterActivity" android:exported="false" />
+
+        <!-- Buyer -->
+        <activity android:name=".ui.buyer.BuyerMainActivity" android:exported="false" />
+        <activity android:name=".ui.buyer.product.ProductDetailActivity" android:exported="false" />
+        <activity android:name=".ui.buyer.branch.BranchDetailActivity" android:exported="false" />
+        <activity android:name=".ui.buyer.order.CheckoutActivity" android:exported="false" />
+        <activity android:name=".ui.buyer.order.OrderDetailActivity" android:exported="false" />
+        <activity android:name=".ui.buyer.payment.PaymentActivity" android:exported="false" />
+        <activity
+            android:name=".ui.buyer.payment.MidtransWebViewActivity"
+            android:exported="false"
+            android:hardwareAccelerated="true"
+            android:configChanges="orientation|screenSize" />
+        <activity android:name=".ui.buyer.profile.EditProfileActivity" android:exported="false" />
+        <activity android:name=".ui.buyer.profile.MapPickerActivity" android:exported="false" />
+        <activity
+            android:name=".ui.chat.ChatListActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.chat.ChatActivity"
+            android:exported="false" />
+
+        <!-- Branch -->
+        <activity android:name=".ui.branch.BranchMainActivity" android:exported="false" />
+        <activity android:name=".ui.branch.product.AddEditProductActivity" android:exported="false" />
+
+        <!-- Admin -->
+        <activity android:name=".ui.admin.AdminMainActivity" android:exported="false" />
+
+        <!-- FCM Service -->
+        <service
+            android:name=".service.EarthPetshopFcmService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <!-- FCM Notification Channel -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="earthpetshop_channel" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/primary" />
+
+    </application>
+
+</manifest>

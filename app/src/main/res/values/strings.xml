@@ -1,0 +1,71 @@
+<resources>
+    <string name="app_name">Earth Petshop</string>
+
+    <!-- Auth -->
+    <string name="login">Masuk</string>
+    <string name="register">Daftar</string>
+    <string name="logout">Keluar</string>
+    <string name="email">Email</string>
+    <string name="password">Password</string>
+    <string name="full_name">Nama Lengkap</string>
+    <string name="phone">Nomor HP</string>
+    <string name="dont_have_account">Belum punya akun? Daftar</string>
+    <string name="already_have_account">Sudah punya akun? Masuk</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Beranda</string>
+    <string name="nav_catalog">Katalog</string>
+    <string name="nav_cart">Keranjang</string>
+    <string name="nav_orders">Pesanan</string>
+    <string name="nav_profile">Profil</string>
+
+    <!-- Buyer -->
+    <string name="featured_products">Produk Unggulan</string>
+    <string name="our_branches">Cabang Kami</string>
+    <string name="search_hint">Cari produk, kategori…</string>
+    <string name="add_to_cart">Tambah ke Keranjang</string>
+    <string name="buy_now">Beli Sekarang</string>
+    <string name="checkout">Checkout</string>
+    <string name="total_payment">Total Pembayaran</string>
+    <string name="choose_payment_method">Pilih Metode Pembayaran</string>
+    <string name="pay_now">Bayar Sekarang</string>
+
+    <!-- Order Status -->
+    <string name="status_pending">Menunggu Pembayaran</string>
+    <string name="status_paid">Dibayar</string>
+    <string name="status_processing">Sedang Diproses</string>
+    <string name="status_shipped">Sedang Dikirim</string>
+    <string name="status_done">Selesai</string>
+    <string name="status_cancelled">Dibatalkan</string>
+
+    <!-- Branch -->
+    <string name="branch_dashboard">Dashboard Cabang</string>
+    <string name="manage_products">Kelola Produk</string>
+    <string name="manage_orders">Kelola Pesanan</string>
+
+    <!-- Admin -->
+    <string name="admin_dashboard">Dashboard Admin</string>
+    <string name="verify_branch">Verifikasi Cabang</string>
+
+    <!-- Common -->
+    <string name="loading">Memuat…</string>
+    <string name="error_network">Gagal terhubung ke server</string>
+    <string name="empty_data">Tidak ada data</string>
+    <string name="retry">Coba Lagi</string>
+    <string name="save">Simpan</string>
+    <string name="cancel">Batal</string>
+    <string name="delete">Hapus</string>
+    <string name="edit">Edit</string>
+    <string name="add">Tambah</string>
+    <string name="confirm">Konfirmasi</string>
+    <string name="ok">OK</string>
+    <string name="see_all">Lihat Semua</string>
+    <string name="stock">Stok</string>
+    <string name="price">Harga</string>
+    <string name="rating">Rating</string>
+    <string name="review">Ulasan</string>
+    <string name="wishlist">Wishlist</string>
+    <string name="notification">Notifikasi</string>
+    <string name="address">Alamat</string>
+    <string name="city">Kota</string>
+</resources>
