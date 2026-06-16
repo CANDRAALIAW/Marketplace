@@ -35,10 +35,27 @@ return [
         ],
     ],
 
+    // Firebase FCM - isi FIREBASE_CREDENTIALS di .env dengan path ke service account JSON
+    'firebase' => [
+        'credentials' => env('FIREBASE_CREDENTIALS'),
+    ],
+
+    // Midtrans Payment Gateway
     'midtrans' => [
-        'server_key' => env('MIDTRANS_SERVER_KEY'),
-        'client_key' => env('MIDTRANS_CLIENT_KEY'),
+        'server_key'    => env('MIDTRANS_SERVER_KEY'),
+        'client_key'    => env('MIDTRANS_CLIENT_KEY'),
         'is_production' => env('MIDTRANS_IS_PRODUCTION', false),
+    ],
+
+    // Komerce RajaOngkir
+    'komerce' => [
+        'api_key' => env('KOMERCE_API_KEY'),
+    ],
+
+    // Qrisly QRIS Payment
+    'qrisly' => [
+        'api_key' => env('QRISLY_API_KEY'),
+        'qris_id' => env('QRISLY_QRIS_ID'),
     ],
 
 ];

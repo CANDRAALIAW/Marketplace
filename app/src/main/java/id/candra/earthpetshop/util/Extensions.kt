@@ -27,6 +27,7 @@ fun ImageView.loadFromServer(path: String?, placeholder: Int = R.drawable.ic_pla
     val url = when {
         path.isNullOrEmpty()      -> null
         path.startsWith("http")  -> path
+        path.startsWith("uploads/") -> "${baseUrl}$path"
         else                      -> "${baseUrl}storage/$path"
     }
     Glide.with(this.context)

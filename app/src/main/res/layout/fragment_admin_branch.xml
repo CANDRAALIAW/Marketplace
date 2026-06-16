@@ -36,25 +36,19 @@
             android:clickable="true"
             android:focusable="true"/>
 
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/btnProfile"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="1dp"
-            app:strokeColor="@color/divider"
-            app:cardBackgroundColor="@color/surface_variant"
+        <ImageView
+            android:id="@+id/btnAdminLogoutBranch"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:src="@drawable/ic_logout"
+            app:tint="@color/error"
             android:clickable="true"
-            android:focusable="true">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="👑"
-                android:layout_gravity="center"
-                android:textSize="14sp"/>
-        </com.google.android.material.card.MaterialCardView>
+            android:focusable="true"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:padding="2dp"
+            android:contentDescription="Keluar"/>
     </LinearLayout>
+
 
     <!-- Content Container -->
     <RelativeLayout

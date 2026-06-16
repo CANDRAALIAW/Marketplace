@@ -63,10 +63,5 @@ class PaymentTest extends TestCase
         
         $payment = Payment::where('order_id', $order->order_id)->first();
         $this->assertNotNull($payment);
-        
-        if (config('services.midtrans.server_key')) {
-            $this->assertNotNull($payment->snap_token);
-            $this->assertNotNull($payment->payment_url);
-        }
     }
 }

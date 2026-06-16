@@ -10,6 +10,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import id.candra.earthpetshop.data.api.RetrofitClient
+import id.candra.earthpetshop.data.model.Product
 import id.candra.earthpetshop.databinding.FragmentWishlistBinding
 import id.candra.earthpetshop.ui.common.ProductAdapter
 import id.candra.earthpetshop.ui.buyer.product.ProductDetailActivity
@@ -21,6 +22,7 @@ class WishlistFragment : Fragment() {
 
     private var _binding: FragmentWishlistBinding? = null
     private val binding get() = _binding!!
+    private lateinit var wishlistAdapter: ProductAdapter
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentWishlistBinding.inflate(inflater, container, false)
@@ -30,26 +32,35 @@ class WishlistFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        val adapter = ProductAdapter { product ->
-            val intent = Intent(requireContext(), ProductDetailActivity::class.java)
-            intent.putExtra("product_id", product.productId)
-            startActivity(intent)
-        }
+        wishlistAdapter = ProductAdapter(
+            onWishlistClick = { product -> toggleWishlist(product) },
+            onClick = { product ->
+                val intent = Intent(requireContext(), ProductDetailActivity::class.java)
+                intent.putExtra("product_id", product.productId)
+                startActivity(intent)
+            }
+        )
         binding.rvWishlist.apply {
             layoutManager = GridLayoutManager(requireContext(), 2)
-            this.adapter = adapter
+            this.adapter = wishlistAdapter
         }
 
         binding.btnBack.setOnClickListener {
             findNavController().navigateUp()
         }
 
+        loadWishlist()
+    }
+
+    private fun loadWishlist() {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val response = RetrofitClient.getApiService().getWishlist()
                 if (response.isSuccessful) {
                     val products = response.body()?.data?.mapNotNull { it.product } ?: emptyList()
-                    adapter.submitList(products)
+                    wishlistAdapter.submitList(products)
+                    val ids = products.map { it.productId }.toSet()
+                    wishlistAdapter.setWishlistData(ids)
                     binding.tvEmpty.visibility = if (products.isEmpty()) View.VISIBLE else View.GONE
                 }
             } catch (e: CancellationException) {
@@ -58,6 +69,22 @@ class WishlistFragment : Fragment() {
                 Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    private fun toggleWishlist(product: Product) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val response = RetrofitClient.getApiService().toggleWishlist(mapOf("product_id" to product.productId))
+                if (response.isSuccessful) {
+                    loadWishlist()
+                }
+            } catch (e: Exception) {}
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        loadWishlist()
     }
 
     override fun onDestroyView() { super.onDestroyView(); _binding = null }

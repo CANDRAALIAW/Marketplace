@@ -45,12 +45,9 @@
         <activity android:name=".ui.buyer.order.CheckoutActivity" android:exported="false" />
         <activity android:name=".ui.buyer.order.OrderDetailActivity" android:exported="false" />
         <activity android:name=".ui.buyer.payment.PaymentActivity" android:exported="false" />
-        <activity
-            android:name=".ui.buyer.payment.MidtransWebViewActivity"
-            android:exported="false"
-            android:hardwareAccelerated="true"
-            android:configChanges="orientation|screenSize" />
+
         <activity android:name=".ui.buyer.profile.EditProfileActivity" android:exported="false" />
+        <activity android:name=".ui.buyer.profile.HelpFaqActivity" android:exported="false" />
         <activity android:name=".ui.buyer.profile.MapPickerActivity" android:exported="false" />
         <activity
             android:name=".ui.chat.ChatListActivity"

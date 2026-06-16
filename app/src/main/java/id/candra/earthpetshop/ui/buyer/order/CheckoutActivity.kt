@@ -10,8 +10,10 @@ import androidx.lifecycle.lifecycleScope
 import id.candra.earthpetshop.data.api.RetrofitClient
 import id.candra.earthpetshop.data.local.TokenManager
 import id.candra.earthpetshop.databinding.ActivityCheckoutBinding
+import android.widget.ArrayAdapter
 import id.candra.earthpetshop.data.model.CheckoutRequest
-import id.candra.earthpetshop.ui.buyer.payment.MidtransWebViewActivity
+import id.candra.earthpetshop.data.model.ShippingCostRequest
+import id.candra.earthpetshop.data.model.ShippingCostOption
 import kotlinx.coroutines.launch
 
 class CheckoutActivity : AppCompatActivity() {
@@ -28,25 +30,20 @@ class CheckoutActivity : AppCompatActivity() {
     private var buyNowProductId = 0
     private var buyNowCartItemId = 0
 
-    private val shippingOptions = listOf(
-        "J&T Express (Rp 10.000)" to 10000.0,
-        "JNE Reguler (Rp 12.000)" to 12000.0,
-        "SiCepat Reguler (Rp 9.000)" to 9000.0,
-        "POS Indonesia (Rp 11.000)" to 11000.0,
-        "GoSend Instant (Rp 22.000)" to 22000.0
-    )
     private var selectedShippingName: String = ""
     private var selectedShippingCost: Double = 0.0
-
-    private val paymentOptions = listOf(
-        "Transfer BCA" to "bca_va",
-        "Transfer BNI" to "bni_va",
-        "Transfer BRI" to "bri_va",
-        "Transfer Mandiri" to "mandiri_va",
-        "GoPay" to "gopay",
-        "Kartu Kredit" to "credit_card"
+    private var selectedPaymentMethodId: String = "barcode"
+    private var selectedCourier: String = ""
+    private var selectedCourierCode: String = ""
+    // Display name → Komerce API courier code (sesuai dokumentasi resmi)
+    private val couriersMap = linkedMapOf(
+        "JNE"         to "jne",
+        "SiCepat"     to "sicepat",
+        "J&T Express" to "jnt",
+        "POS Indonesia" to "pos"
     )
-    private var selectedPaymentMethodId: String = ""
+    private val courierDisplayNames get() = couriersMap.keys.toList()
+    private var combinedServicesList: List<Triple<String, Double, String>> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,46 +72,138 @@ class CheckoutActivity : AppCompatActivity() {
         val user = TokenManager(this).getUser()
         binding.etAddress.setText(user?.alamat ?: "")
 
-        setupShippingSpinner()
-        setupPaymentSpinner()
+        setupCourierSpinner()
+
+        binding.actvShipping.setOnItemClickListener { _, _, position, _ ->
+            if (position in combinedServicesList.indices) {
+                val selected = combinedServicesList[position]
+                selectedShippingCost = selected.second
+                selectedShippingName = "$selectedCourier ${selected.first}"
+                updateTotalDisplay()
+            }
+        }
+
         loadCart()
         binding.btnOrder.setOnClickListener { doCheckout() }
     }
 
-    private fun setupShippingSpinner() {
-        val adapter = android.widget.ArrayAdapter(
+    private fun setupCourierSpinner() {
+        val adapter = ArrayAdapter(
             this,
             android.R.layout.simple_dropdown_item_1line,
-            shippingOptions.map { it.first }
+            courierDisplayNames
         )
-        binding.actvShipping.setAdapter(adapter)
-        binding.actvShipping.setText(shippingOptions[0].first, false)
-        selectedShippingName = shippingOptions[0].first.split(" (")[0]
-        selectedShippingCost = shippingOptions[0].second
-        updateTotalDisplay()
+        binding.actvCourier.setAdapter(adapter)
 
-        binding.actvShipping.setOnItemClickListener { _, _, position, _ ->
-            val selected = shippingOptions[position]
-            selectedShippingName = selected.first.split(" (")[0]
-            selectedShippingCost = selected.second
-            updateTotalDisplay()
+        binding.actvCourier.setOnItemClickListener { _, _, position, _ ->
+            val displayName = courierDisplayNames[position]
+            selectedCourier     = displayName
+            selectedCourierCode = couriersMap[displayName] ?: displayName.lowercase()
+            calculateShippingCosts()
         }
     }
 
-    private fun setupPaymentSpinner() {
-        val adapter = android.widget.ArrayAdapter(
-            this,
-            android.R.layout.simple_dropdown_item_1line,
-            paymentOptions.map { it.first }
-        )
-        binding.actvPayment.setAdapter(adapter)
-        binding.actvPayment.setText(paymentOptions[0].first, false)
-        selectedPaymentMethodId = paymentOptions[0].second
+    private fun calculateShippingCosts() {
+        val user = TokenManager(this).getUser()
+        val userDestId = user?.destinationId ?: 0
+        if (userDestId <= 0) {
+            Toast.makeText(this, "Silakan lengkapi lokasi kecamatan/kota pengiriman di Edit Profil terlebih dahulu.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (selectedCourier.isEmpty()) return
 
-        binding.actvPayment.setOnItemClickListener { _, _, position, _ ->
-            selectedPaymentMethodId = paymentOptions[position].second
+        setLoading(true)
+        lifecycleScope.launch {
+            try {
+                val response = RetrofitClient.getApiService().getCart()
+                if (response.isSuccessful && response.body()?.success == true) {
+                    val data = response.body()!!.data!!
+                    
+                    val accumulatedCosts = mutableMapOf<String, Double>()
+                    val serviceDetails = mutableMapOf<String, ShippingCostOption>()
+
+                    for (branchGroup in data.branches) {
+                        val originDestId = branchGroup.branch.destinationId ?: 0
+                        var totalWeight = 0
+                        branchGroup.items.forEach { item ->
+                            totalWeight += (item.product?.berat ?: 100) * item.qty
+                        }
+                        
+                        // Gunakan kode kurir resmi Komerce API
+                        val courierCode = selectedCourierCode.ifEmpty {
+                            couriersMap[selectedCourier] ?: selectedCourier.lowercase()
+                        }
+
+                        val costsList = if (originDestId > 0) {
+                            val costResponse = RetrofitClient.getApiService().calculateShippingCost(
+                                ShippingCostRequest(
+                                    origin = originDestId,
+                                    destination = userDestId,
+                                    weight = totalWeight,
+                                    courier = courierCode
+                                )
+                            )
+                            if (costResponse.isSuccessful && costResponse.body()?.success == true) {
+                                costResponse.body()!!.data ?: emptyList()
+                            } else {
+                                emptyList()
+                            }
+                        } else {
+                            emptyList()
+                        }
+
+                        if (costsList.isNotEmpty()) {
+                            costsList.forEach { option ->
+                                val code = option.service.uppercase()
+                                accumulatedCosts[code] = (accumulatedCosts[code] ?: 0.0) + option.costValue
+                                serviceDetails[code] = option
+                            }
+                        } else {
+                            val code = "REG"
+                            accumulatedCosts[code] = (accumulatedCosts[code] ?: 0.0) + 10000.0
+                            if (!serviceDetails.containsKey(code)) {
+                                serviceDetails[code] = ShippingCostOption(service = "REG", description = "Layanan Reguler", costValue = 10000.0, etd = "2-3")
+                            }
+                        }
+                    }
+
+                    val services = accumulatedCosts.map { (code, totalCost) ->
+                        val detail = serviceDetails[code]!!
+                        val etdStr = if (detail.etd.isNotEmpty()) " (${detail.etd} hari)" else ""
+                        val label = "$selectedCourier $code - ${detail.description} (${totalCost.toRupiah()})$etdStr"
+                        Triple(code, totalCost, label)
+                    }
+
+                    combinedServicesList = services
+
+                    val labels = services.map { it.third }
+                    val serviceAdapter = ArrayAdapter(this@CheckoutActivity, android.R.layout.simple_dropdown_item_1line, labels)
+                    binding.actvShipping.setAdapter(serviceAdapter)
+
+                    if (services.isNotEmpty()) {
+                        val defaultService = services.first()
+                        binding.actvShipping.setText(defaultService.third, false)
+                        selectedShippingCost = defaultService.second
+                        selectedShippingName = "$selectedCourier ${defaultService.first}"
+                    } else {
+                        binding.actvShipping.setText("", false)
+                        selectedShippingCost = 0.0
+                        selectedShippingName = ""
+                    }
+
+                    updateTotalDisplay()
+                } else {
+                    Toast.makeText(this@CheckoutActivity, "Gagal memuat keranjang untuk hitung ongkir", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                Toast.makeText(this@CheckoutActivity, "Gagal menghitung ongkos kirim: ${e.message}", Toast.LENGTH_SHORT).show()
+            } finally {
+                setLoading(false)
+            }
         }
     }
+
+
 
     private fun loadCart() {
         lifecycleScope.launch {
@@ -158,7 +247,7 @@ class CheckoutActivity : AppCompatActivity() {
     }
 
     private fun updateTotalDisplay() {
-        val totalOngkir = branchCount * selectedShippingCost
+        val totalOngkir = selectedShippingCost
         binding.tvOngkir.text = totalOngkir.toRupiah()
         val totalPembayaran = cartGrandTotal + totalOngkir
         binding.tvTotal.text = totalPembayaran.toRupiah()
@@ -190,7 +279,8 @@ class CheckoutActivity : AppCompatActivity() {
                     CheckoutRequest(
                         alamatPengiriman = address,
                         catatan = notes,
-                        jasaPengiriman = selectedShippingName
+                        jasaPengiriman = selectedShippingName,
+                        ongkir = selectedShippingCost
                     )
                 )
 
@@ -199,34 +289,10 @@ class CheckoutActivity : AppCompatActivity() {
 
                     if (orders.isNotEmpty()) {
                         val firstOrder = orders.first()
-
-                        // 2. Inisiasi pembayaran dengan metode yang dipilih
-                        val paymentResponse = RetrofitClient.getApiService().createPayment(
-                            mapOf(
-                                "order_id" to firstOrder.orderId as Any,
-                                "payment_method" to selectedPaymentMethodId as Any
-                            )
-                        )
-
-                        if (paymentResponse.isSuccessful && paymentResponse.body()?.success == true) {
-                            val paymentData = paymentResponse.body()!!.data!!
-                            val paymentUrl = paymentData.paymentUrl
-
-                            if (!paymentUrl.isNullOrEmpty()) {
-                                // Buka halaman pembayaran Midtrans di dalam app (WebView)
-                                val webIntent = Intent(this@CheckoutActivity, MidtransWebViewActivity::class.java).apply {
-                                    putExtra(MidtransWebViewActivity.EXTRA_PAYMENT_URL, paymentUrl)
-                                    putExtra(MidtransWebViewActivity.EXTRA_ORDER_ID, firstOrder.orderId)
-                                }
-                                startActivityForResult(webIntent, REQUEST_CODE_PAYMENT)
-                            } else {
-                                Toast.makeText(this@CheckoutActivity, "Pesanan dibuat, gagal mendapatkan link pembayaran.", Toast.LENGTH_LONG).show()
-                                navigateToOrderDetail(firstOrder.orderId)
-                            }
-                        } else {
-                            Toast.makeText(this@CheckoutActivity, "Pesanan dibuat, gagal inisiasi pembayaran.", Toast.LENGTH_LONG).show()
-                            navigateToOrderDetail(firstOrder.orderId)
+                        val paymentIntent = Intent(this@CheckoutActivity, id.candra.earthpetshop.ui.buyer.payment.PaymentActivity::class.java).apply {
+                            putExtra("order_id", firstOrder.orderId)
                         }
+                        startActivityForResult(paymentIntent, REQUEST_CODE_PAYMENT)
                     } else {
                         Toast.makeText(this@CheckoutActivity, "Checkout berhasil", Toast.LENGTH_SHORT).show()
                         finish()
@@ -277,23 +343,16 @@ class CheckoutActivity : AppCompatActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == REQUEST_CODE_PAYMENT) {
-            val orderId = data?.getIntExtra(MidtransWebViewActivity.EXTRA_ORDER_ID, 0) ?: 0
-            when (resultCode) {
-                MidtransWebViewActivity.RESULT_PAYMENT_SUCCESS -> {
+            val orderId = data?.getIntExtra("order_id", 0) ?: 0
+            if (orderId > 0) {
+                if (resultCode == RESULT_OK) {
                     Toast.makeText(this, "✅ Pembayaran Berhasil!", Toast.LENGTH_LONG).show()
-                    navigateToOrderDetail(orderId)
+                } else {
+                    Toast.makeText(this, "⏳ Pembayaran ditunda", Toast.LENGTH_LONG).show()
                 }
-                MidtransWebViewActivity.RESULT_PAYMENT_PENDING -> {
-                    Toast.makeText(this, "⏳ Pembayaran sedang diproses", Toast.LENGTH_LONG).show()
-                    navigateToOrderDetail(orderId)
-                }
-                MidtransWebViewActivity.RESULT_PAYMENT_FAILED -> {
-                    Toast.makeText(this, "❌ Pembayaran Gagal", Toast.LENGTH_LONG).show()
-                    navigateToOrderDetail(orderId)
-                }
-                else -> {
-                    if (orderId > 0) navigateToOrderDetail(orderId)
-                }
+                navigateToOrderDetail(orderId)
+            } else {
+                finish()
             }
         }
     }

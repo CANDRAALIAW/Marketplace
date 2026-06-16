@@ -71,8 +71,8 @@ class BranchOrderFragment : Fragment() {
     }
 
     private fun showStatusDialog(order: Order) {
-        val options    = arrayOf("Proses", "Kirim", "Selesai", "Batalkan")
-        val statusKeys = arrayOf("diproses", "dikirim", "selesai", "dibatalkan")
+        val options    = arrayOf("Proses", "Kirim", "Selesai")
+        val statusKeys = arrayOf("diproses", "dikirim", "selesai")
 
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("Update Status Pesanan #${order.orderCode}")

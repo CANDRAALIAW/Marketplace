@@ -1,159 +1,262 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+    item_product_grid.xml
+    Premium product card — Tokopedia / Shopee style
+    Root is the MaterialCardView itself so the RecyclerView GridLayoutManager
+    controls the outer margin/spacing without double-wrapping.
+-->
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:background="@color/surface"
-    android:layout_margin="8dp">
+    app:cardCornerRadius="16dp"
+    app:cardElevation="3dp"
+    app:cardBackgroundColor="#FFFFFF"
+    android:clipToOutline="true"
+    android:focusable="true"
+    android:clickable="true"
+    app:rippleColor="#1AE91E8C">
 
-    <com.google.android.material.card.MaterialCardView
+    <!-- ── Single vertical stack inside the card ── -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:cardCornerRadius="12dp"
-        app:cardElevation="4dp"
-        android:clipToOutline="true">
+        android:orientation="vertical">
 
-        <LinearLayout
+        <!-- ════════════════════════════════════════
+             IMAGE SECTION  (product photo + wishlist)
+             ════════════════════════════════════════ -->
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:layout_height="170dp">
 
+            <!-- Product image -->
             <ImageView
                 android:id="@+id/imgProduct"
                 android:layout_width="match_parent"
-                android:layout_height="160dp"
+                android:layout_height="match_parent"
                 android:scaleType="centerCrop"
-                android:src="@drawable/ic_placeholder" />
+                android:src="@drawable/ic_placeholder"
+                android:contentDescription="Foto produk" />
 
+            <!-- Badge BARU / TERLARIS — top-left overlay -->
+            <TextView
+                android:id="@+id/tvBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|start"
+                android:layout_margin="8dp"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp"
+                android:textColor="#FFFFFF"
+                android:textSize="9sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.04"
+                android:visibility="gone"
+                android:elevation="4dp" />
+
+            <!-- Wishlist heart button — top-right overlay -->
+            <ImageButton
+                android:id="@+id/btnWishlist"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="top|end"
+                android:layout_margin="8dp"
+                android:background="@drawable/bg_circle_white"
+                android:src="@drawable/ic_favorite_border"
+                android:scaleType="center"
+                android:contentDescription="Tambah ke wishlist"
+                android:elevation="4dp" />
+
+        </FrameLayout>
+
+        <!-- ════════════════════════════════════════
+             CONTENT SECTION
+             ════════════════════════════════════════ -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp">
+
+            <!-- Product name — bold, max 2 lines -->
+            <TextView
+                android:id="@+id/tvProductName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Nama Produk"
+                android:textColor="#1A1A2E"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:lineSpacingMultiplier="1.15" />
+
+            <!-- Branch / store name -->
+            <TextView
+                android:id="@+id/tvBranchName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="Nama Cabang"
+                android:textColor="#8A94A6"
+                android:textSize="11sp"
+                android:maxLines="1"
+                android:ellipsize="end" />
+
+            <!-- ── Rating row ── -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="10dp">
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
 
-                <TextView
-                    android:id="@+id/tvProductName"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Nama Produk"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13sp"
-                    android:lines="2"
-                    android:ellipsize="end" />
+                <!-- Star icon -->
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:src="@drawable/ic_star"
+                    android:scaleType="fitCenter"
+                    android:contentDescription="Bintang"
+                    android:importantForAccessibility="no" />
 
+                <!-- Rating value -->
                 <TextView
-                    android:id="@+id/tvBranchName"
-                    android:layout_width="match_parent"
+                    android:id="@+id/tvRating"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Nama Cabang"
-                    android:textColor="@color/text_secondary"
+                    android:layout_weight="1"
+                    android:layout_marginStart="3dp"
+                    android:text="0.0"
                     android:textSize="11sp"
-                    android:maxLines="1"
-                    android:ellipsize="end" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/tvRating"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="⭐ 0.0"
-                        android:textSize="11sp"
-                        android:textColor="@color/star_filled" />
-
-                    <TextView
-                        android:id="@+id/tvSold"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="0 terjual"
-                        android:textSize="10sp"
-                        android:textColor="@color/text_hint" />
-
-                </LinearLayout>
-                <TextView
-                    android:id="@+id/tvPrice"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="Rp 0"
-                    android:textColor="@color/primary"
-                    android:textSize="14sp"
+                    android:textColor="#F5A623"
                     android:textStyle="bold" />
 
-                <!-- Add to Cart Row -->
+                <!-- Sold count — right-aligned -->
+                <TextView
+                    android:id="@+id/tvSold"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0 terjual"
+                    android:textSize="10sp"
+                    android:textColor="#B0B8C8" />
+
+            </LinearLayout>
+
+            <!-- Thin divider -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="7dp"
+                android:layout_marginBottom="7dp"
+                android:background="#F0F2F5"
+                android:importantForAccessibility="no" />
+
+            <!-- Price — primary pink, bold -->
+            <TextView
+                android:id="@+id/tvPrice"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Rp 0"
+                android:textColor="#E91E8C"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:letterSpacing="-0.01" />
+
+            <!-- ════════════════════════════════════
+                 ADD-TO-CART CONTROLS
+                 Label on the left, qty stepper on the right
+                 ════════════════════════════════════ -->
+            <LinearLayout
+                android:id="@+id/layoutAddToCartGrid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="9dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <!-- "Tambah Keranjang" label -->
+                <TextView
+                    android:id="@+id/tvTambahKeranjangLabel"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Tambah\nKeranjang"
+                    android:textColor="#E91E8C"
+                    android:textSize="10sp"
+                    android:textStyle="bold"
+                    android:lineSpacingMultiplier="1.1" />
+
+                <!-- Qty stepper: [ − ]  qty  [ + ] -->
                 <LinearLayout
-                    android:id="@+id/layoutAddToCartGrid"
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:layout_marginTop="8dp">
+                    android:background="@drawable/bg_qty_stepper"
+                    android:paddingStart="2dp"
+                    android:paddingEnd="2dp">
 
+                    <!-- Decrease button — outlined style -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnQtyDecreaseGrid"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:text="−"
+                        android:textColor="#E91E8C"
+                        android:textSize="16sp"
+                        android:padding="0dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:insetLeft="0dp"
+                        android:insetRight="0dp"
+                        app:cornerRadius="8dp"
+                        app:strokeColor="#E91E8C"
+                        app:strokeWidth="1.5dp"
+                        android:backgroundTint="@android:color/transparent"
+                        android:contentDescription="Kurangi jumlah" />
+
+                    <!-- Quantity display -->
                     <TextView
-                        android:id="@+id/tvTambahKeranjangLabel"
-                        android:layout_width="0dp"
+                        android:id="@+id/tvQtyGrid"
+                        android:layout_width="28dp"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Tambah Keranjang"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="10sp"
-                        android:textStyle="bold"/>
+                        android:text="0"
+                        android:textAlignment="center"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:textColor="#1A1A2E" />
 
-                    <!-- Quantity Control Layout -->
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
+                    <!-- Increase button — filled pink -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnQtyIncreaseGrid"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:text="+"
+                        android:textColor="#FFFFFF"
+                        android:textSize="16sp"
+                        android:padding="0dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:insetLeft="0dp"
+                        android:insetRight="0dp"
+                        app:cornerRadius="8dp"
+                        android:backgroundTint="#E91E8C"
+                        android:contentDescription="Tambah jumlah" />
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnQtyDecreaseGrid"
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:text="-"
-                            android:padding="0dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                            app:cornerRadius="12dp"
-                            app:strokeColor="@color/primary"
-                            android:textColor="@color/primary"/>
-
-                        <TextView
-                            android:id="@+id/tvQtyGrid"
-                            android:layout_width="24dp"
-                            android:layout_height="wrap_content"
-                            android:text="0"
-                            android:textAlignment="center"
-                            android:textSize="12sp"
-                            android:textStyle="bold"
-                            android:textColor="@color/text_primary"/>
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnQtyIncreaseGrid"
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:text="+"
-                            android:padding="0dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            app:cornerRadius="12dp"
-                            android:backgroundTint="@color/primary"
-                            android:textColor="@color/white"/>
-
-                    </LinearLayout>
                 </LinearLayout>
 
             </LinearLayout>
 
         </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
+        <!-- end content section -->
 
-</LinearLayout>
+    </LinearLayout>
+
+</com.google.android.material.card.MaterialCardView>

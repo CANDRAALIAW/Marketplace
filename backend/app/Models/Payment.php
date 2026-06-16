@@ -12,6 +12,7 @@ class Payment extends Model
     protected $fillable = [
         'order_id', 'metode_pembayaran', 'tanggal_bayar',
         'jumlah_bayar', 'status', 'transaction_id', 'payment_url', 'snap_token',
+        'bukti_pembayaran',
     ];
 
     protected $casts = [

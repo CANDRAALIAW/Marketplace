@@ -46,13 +46,6 @@ class BranchMainActivity : AppCompatActivity() {
                 R.id.nav_dashboard -> showFragment(BranchDashboardFragment())
                 R.id.nav_products  -> showFragment(BranchProductFragment())
                 R.id.nav_orders    -> showFragment(BranchOrderFragment())
-                R.id.nav_profile   -> {
-                    tokenManager.clear()
-                    RetrofitClient.reset()
-                    startActivity(Intent(this, LoginActivity::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                    })
-                }
             }
             true
         }
@@ -80,6 +73,27 @@ class BranchDashboardFragment : Fragment() {
 
         val branch = TokenManager(requireContext()).getUser()?.branch
         binding.tvBranchName.text = branch?.namaBranch ?: "Dashboard Cabang"
+
+        // Tombol logout di kanan atas header
+        binding.btnBranchLogout.setOnClickListener {
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Keluar Akun")
+                .setMessage("Apakah Anda yakin ingin keluar dari akun cabang ini?")
+                .setPositiveButton("Ya, Keluar") { _, _ ->
+                    val context = requireContext()
+                    val tokenManager = TokenManager(context)
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        try { RetrofitClient.getApiService().logout() } catch (e: Exception) { }
+                        tokenManager.clear()
+                        RetrofitClient.reset()
+                        startActivity(Intent(context, LoginActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        })
+                    }
+                }
+                .setNegativeButton("Batal", null)
+                .show()
+        }
 
         // Setup Quick Actions Click Listeners
         binding.btnQuickAddProduct.setOnClickListener {
@@ -174,8 +188,8 @@ class BranchDashboardFragment : Fragment() {
     }
 
     private fun showStatusUpdateOptionsDialog(order: Order) {
-        val options    = arrayOf("Proses", "Kirim", "Selesai", "Batalkan")
-        val statusKeys = arrayOf("diproses", "dikirim", "selesai", "dibatalkan")
+        val options    = arrayOf("Proses", "Kirim", "Selesai")
+        val statusKeys = arrayOf("diproses", "dikirim", "selesai")
 
         com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
             .setTitle("Update Status Pesanan #${order.orderCode}")

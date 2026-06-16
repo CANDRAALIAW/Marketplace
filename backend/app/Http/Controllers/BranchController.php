@@ -79,6 +79,7 @@ class BranchController extends Controller
             'kota'        => 'nullable|string|max:100',
             'telepon'     => 'nullable|string|max:20',
             'deskripsi'   => 'nullable|string',
+            'destination_id' => 'nullable|integer',
         ]);
 
         if ($validator->fails()) {
@@ -88,7 +89,7 @@ class BranchController extends Controller
         $user = User::create([
             'nama'     => $request->nama,
             'email'    => $request->email,
-            'password' => $request->password,
+            'password' => Hash::make($request->password),
             'role'     => 'branch',
             'no_hp'    => $request->telepon,
         ]);
@@ -101,6 +102,7 @@ class BranchController extends Controller
             'telepon'     => $request->telepon,
             'deskripsi'   => $request->deskripsi,
             'status'      => 'pending',
+            'destination_id' => $request->destination_id,
         ]);
 
         return response()->json([
@@ -117,7 +119,7 @@ class BranchController extends Controller
             return response()->json(['success' => false, 'message' => 'Cabang tidak ditemukan'], 404);
         }
 
-        $branch->update($request->only(['nama_branch', 'alamat', 'kota', 'telepon', 'deskripsi']));
+        $branch->update($request->only(['nama_branch', 'alamat', 'kota', 'telepon', 'deskripsi', 'destination_id']));
 
         if ($request->hasFile('logo')) {
             $logoPath    = $request->file('logo')->store('branches', 'public');
@@ -169,6 +171,7 @@ class BranchController extends Controller
             'kota'        => 'nullable|string|max:100',
             'telepon'     => 'nullable|string|max:20',
             'deskripsi'   => 'nullable|string',
+            'destination_id' => 'nullable|integer',
         ]);
 
         if ($validator->fails()) {
@@ -192,6 +195,7 @@ class BranchController extends Controller
             'telepon'     => $request->telepon,
             'deskripsi'   => $request->deskripsi,
             'status'      => 'active',
+            'destination_id' => $request->destination_id,
         ]);
 
         return response()->json([

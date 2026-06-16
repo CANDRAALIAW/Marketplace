@@ -32,7 +32,7 @@ class ProfileFragment : Fragment() {
         androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode == android.app.Activity.RESULT_OK) {
-            loadUserProfile()
+            fetchLatestUserProfile()
         }
     }
 
@@ -42,6 +42,7 @@ class ProfileFragment : Fragment() {
         RetrofitClient.init(tokenManager)
 
         loadUserProfile()
+        fetchLatestUserProfile()
 
         binding.menuEditProfile.setOnClickListener {
             val intent = Intent(requireContext(), EditProfileActivity::class.java)
@@ -52,7 +53,28 @@ class ProfileFragment : Fragment() {
             findNavController().navigate(R.id.wishlistFragment)
         }
 
+        binding.menuHelpFaq.setOnClickListener {
+            startActivity(Intent(requireContext(), HelpFaqActivity::class.java))
+        }
+
         binding.btnLogout.setOnClickListener { doLogout() }
+    }
+
+    private fun fetchLatestUserProfile() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val response = RetrofitClient.getApiService().getProfile()
+                if (response.isSuccessful) {
+                    val apiResponse = response.body()
+                    if (apiResponse?.success == true && apiResponse.data != null) {
+                        tokenManager.saveUser(apiResponse.data)
+                        loadUserProfile()
+                    }
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
     }
 
     private fun loadUserProfile() {
@@ -63,6 +85,18 @@ class ProfileFragment : Fragment() {
         binding.tvPhone.text = user?.noHp ?: "-"
         binding.tvAddress.text = user?.alamat ?: "-"
         binding.imgAvatar.loadFromServer(user?.avatar)
+
+        binding.tvOrderCount.text = (user?.ordersCount ?: 0).toString()
+        binding.tvWishlistCount.text = (user?.wishlistCount ?: 0).toString()
+
+        val createdDate = user?.createdAt
+        val joinYear = if (!createdDate.isNullOrEmpty()) {
+            val yearMatch = Regex("\\d{4}").find(createdDate)
+            yearMatch?.value ?: "2024"
+        } else {
+            "2024"
+        }
+        binding.tvJoinYear.text = joinYear
     }
 
     private fun doLogout() {

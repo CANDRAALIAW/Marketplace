@@ -1,5 +1,6 @@
 package id.candra.earthpetshop.ui.common
 import id.candra.earthpetshop.util.*
+import id.candra.earthpetshop.R
 
 import android.view.LayoutInflater
 import android.view.View
@@ -14,13 +15,20 @@ class ProductAdapter(
     private val onAddToCart: (Product) -> Unit = {},
     private val onUpdateQty: (productId: Int, cartItemId: Int, newQty: Int) -> Unit = { _, _, _ -> },
     private val onRemoveFromCart: (productId: Int, cartItemId: Int) -> Unit = { _, _ -> },
+    private val onWishlistClick: (Product) -> Unit = {},
     private val onClick: (Product) -> Unit
 ) : ListAdapter<Product, ProductAdapter.VH>(DiffCallback()) {
 
     private var cartMap: Map<Int, Pair<Int, Int>> = emptyMap() // productId -> Pair(qty, cartItemId)
+    private var wishlistProductIds: Set<Int> = emptySet()
 
     fun setCartData(newCartMap: Map<Int, Pair<Int, Int>>) {
         this.cartMap = newCartMap
+        notifyDataSetChanged()
+    }
+
+    fun setWishlistData(newWishlistIds: Set<Int>) {
+        this.wishlistProductIds = newWishlistIds
         notifyDataSetChanged()
     }
 
@@ -33,7 +41,48 @@ class ProductAdapter(
             binding.tvSold.text         = "${product.terjual} terjual"
             binding.imgProduct.loadFromServer(product.gambar)
 
-            binding.root.setOnClickListener { onClick(product) }
+            // ── Scale animation on tap ──────────────────────────────
+            binding.root.setOnClickListener { view ->
+                view.animate()
+                    .scaleX(0.95f).scaleY(0.95f)
+                    .setDuration(100)
+                    .withEndAction {
+                        view.animate()
+                            .scaleX(1f).scaleY(1f)
+                            .setDuration(100)
+                            .withEndAction { onClick(product) }
+                            .start()
+                    }
+                    .start()
+            }
+
+            // ── Badge BARU / TERLARIS ───────────────────────────────
+            when {
+                product.terjual > 50 -> {
+                    binding.tvBadge.visibility  = View.VISIBLE
+                    binding.tvBadge.text        = "🔥 TERLARIS"
+                    binding.tvBadge.setBackgroundResource(R.drawable.bg_badge_hot)
+                }
+                product.terjual < 5 && product.stok > 0 -> {
+                    binding.tvBadge.visibility  = View.VISIBLE
+                    binding.tvBadge.text        = "✨ BARU"
+                    binding.tvBadge.setBackgroundResource(R.drawable.bg_badge_new)
+                }
+                else -> {
+                    binding.tvBadge.visibility = View.GONE
+                }
+            }
+
+            // Wishlist heart overlay state and action
+            val isFavorite = wishlistProductIds.contains(product.productId)
+            if (isFavorite) {
+                binding.btnWishlist.setImageResource(R.drawable.ic_heart)
+            } else {
+                binding.btnWishlist.setImageResource(R.drawable.ic_favorite_border)
+            }
+            binding.btnWishlist.setOnClickListener {
+                onWishlistClick(product)
+            }
 
             val cartInfo = cartMap[product.productId]
             binding.btnQtyDecreaseGrid.visibility = View.VISIBLE

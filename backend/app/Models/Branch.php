@@ -11,7 +11,7 @@ class Branch extends Model
 
     protected $fillable = [
         'user_id', 'nama_branch', 'alamat', 'kota', 'telepon',
-        'logo', 'deskripsi', 'rating_avg', 'status',
+        'logo', 'deskripsi', 'rating_avg', 'status', 'destination_id',
     ];
 
     public function user()
@@ -27,5 +27,10 @@ class Branch extends Model
     public function orders()
     {
         return $this->hasMany(Order::class, 'branch_id', 'branch_id');
+    }
+
+    public function shippingDestination()
+    {
+        return $this->belongsTo(ShippingDestination::class, 'destination_id');
     }
 }

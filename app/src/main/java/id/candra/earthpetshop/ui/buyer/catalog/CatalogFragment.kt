@@ -38,6 +38,7 @@ class CatalogFragment : Fragment() {
     private var currentKota: String? = null
     private var currentPage = 1
     private var isLastPage = false
+    private var isFilterPanelVisible = true
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentCatalogBinding.inflate(inflater, container, false)
@@ -64,24 +65,38 @@ class CatalogFragment : Fragment() {
         setupRecyclerView()
         setupSearch()
         setupSortChips()
+        setupFabFilter()
         loadCategories()
         loadProducts()
     }
 
     private fun setupRecyclerView() {
         productAdapter = ProductAdapter(
+            onAddToCart = { product -> addToCart(product) },
+            onUpdateQty = { _, cartItemId, newQty -> updateCartQty(cartItemId, newQty) },
+            onRemoveFromCart = { _, cartItemId -> removeCartItem(cartItemId) },
+            onWishlistClick = { product -> toggleWishlist(product) },
             onClick = { product ->
                 val intent = Intent(requireContext(), ProductDetailActivity::class.java)
                 intent.putExtra("product_id", product.productId)
                 startActivity(intent)
-            },
-            onAddToCart = { product -> addToCart(product) },
-            onUpdateQty = { _, cartItemId, newQty -> updateCartQty(cartItemId, newQty) },
-            onRemoveFromCart = { _, cartItemId -> removeCartItem(cartItemId) }
+            }
         )
         binding.rvProducts.apply {
             layoutManager = GridLayoutManager(requireContext(), 2)
             adapter = productAdapter
+        }
+    }
+
+    private fun setupFabFilter() {
+        binding.fabFilter.setOnClickListener {
+            isFilterPanelVisible = !isFilterPanelVisible
+            binding.filterPanel.visibility = if (isFilterPanelVisible) View.VISIBLE else View.GONE
+            // Rotate FAB icon for open/close indication
+            binding.fabFilter.animate()
+                .rotation(if (isFilterPanelVisible) 0f else 45f)
+                .setDuration(250)
+                .start()
         }
     }
 
@@ -255,6 +270,7 @@ class CatalogFragment : Fragment() {
                     
                     // Update cart badges
                     loadCartData()
+                    loadWishlistData()
                 }
             } catch (e: Exception) {
                 // ignore
@@ -264,9 +280,34 @@ class CatalogFragment : Fragment() {
         }
     }
 
+    private fun loadWishlistData() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val response = RetrofitClient.getApiService().getWishlist()
+                if (response.isSuccessful && response.body()?.success == true) {
+                    val wishlistItems = response.body()!!.data ?: emptyList()
+                    val ids = wishlistItems.map { it.productId }.toSet()
+                    productAdapter.setWishlistData(ids)
+                }
+            } catch (e: Exception) {}
+        }
+    }
+
+    private fun toggleWishlist(product: Product) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val response = RetrofitClient.getApiService().toggleWishlist(mapOf("product_id" to product.productId))
+                if (response.isSuccessful) {
+                    loadWishlistData()
+                }
+            } catch (e: Exception) {}
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         loadCartData()
+        loadWishlistData()
     }
 
     override fun onDestroyView() {

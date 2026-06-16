@@ -1,51 +1,95 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    item_cart_branch_group.xml — Premium branch group card in Cart
+-->
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="4dp">
+    android:layout_marginHorizontal="12dp"
+    android:layout_marginVertical="6dp"
+    app:cardCornerRadius="20dp"
+    app:cardElevation="4dp"
+    app:strokeWidth="0dp"
+    app:cardBackgroundColor="#FFFFFF">
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="12dp">
+        android:orientation="vertical">
+
+        <!-- Branch header — pink surface -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:layout_marginBottom="8dp">
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="14dp"
+            android:paddingBottom="14dp"
+            android:background="#FFF0F7">
+
+            <!-- Store emoji -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="🏪"
+                android:textSize="18sp"
+                android:layout_marginEnd="10dp" />
+
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:orientation="vertical">
+
                 <TextView
                     android:id="@+id/tvBranchName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:textStyle="bold"
-                    android:textColor="@color/text_primary"
-                    android:text="Nama Cabang"/>
+                    android:textColor="#1A1220"
+                    android:textSize="14sp"
+                    android:text="Nama Cabang" />
+
                 <TextView
                     android:id="@+id/tvBranchCity"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/text_secondary"
-                    android:text="Kota"/>
+                    android:layout_marginTop="2dp"
+                    android:textColor="#8A94A6"
+                    android:textSize="11sp"
+                    android:text="Kota" />
+
             </LinearLayout>
+
             <TextView
                 android:id="@+id/tvBranchTotal"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textStyle="bold"
-                android:textColor="@color/primary"
-                android:text="Rp 0"/>
+                android:textColor="#E91E8C"
+                android:textSize="14sp"
+                android:text="Rp 0" />
+
         </LinearLayout>
+
+        <!-- Divider -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#F0E6F4" />
+
+        <!-- Product items list -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvItems"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:nestedScrollingEnabled="false"/>
+            android:nestedScrollingEnabled="false"
+            android:padding="8dp" />
+
     </LinearLayout>
+
 </com.google.android.material.card.MaterialCardView>

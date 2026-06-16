@@ -14,17 +14,22 @@ use App\Http\Controllers\WishlistController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\KomerceController;
 
 // ============================================================
 // PUBLIC ROUTES
 // ============================================================
 
-// Auth
-Route::prefix('auth')->group(function () {
+// Auth (rate-limited: max 10 request/menit)
+Route::prefix('auth')->middleware('throttle:10,1')->group(function () {
     Route::post('register', [AuthController::class, 'register']);
     Route::post('login', [AuthController::class, 'login']);
     Route::post('branch/register', [BranchController::class, 'registerBranch']);
 });
+
+// Webhook Qrisly
+Route::post('payments/qrisly-webhook', [PaymentController::class, 'qrislyWebhook']);
+Route::get('payments/simulate/{orderCode}', [PaymentController::class, 'simulatePaymentSuccess']);
 
 // Public: Catalog
 Route::get('products', [ProductController::class, 'index']);
@@ -37,8 +42,7 @@ Route::get('branches', [BranchController::class, 'index']);
 Route::get('branches/{id}', [BranchController::class, 'show']);
 Route::get('categories', [CategoryController::class, 'index']);
 
-// Payment webhook (no auth - called by Midtrans)
-Route::post('payments/callback', [PaymentController::class, 'callback']);
+
 
 // ============================================================
 // AUTHENTICATED ROUTES
@@ -70,6 +74,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('{id}', [OrderController::class, 'show']);
         Route::post('checkout', [OrderController::class, 'checkout']);
         Route::post('{id}/cancel', [OrderController::class, 'cancel']);
+        Route::post('{id}/complete', [OrderController::class, 'complete']);
     });
 
     // Payment
@@ -77,7 +82,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('create', [PaymentController::class, 'create']);
         Route::post('confirm', [PaymentController::class, 'confirm']);
         Route::get('{orderId}/status', [PaymentController::class, 'status']);
-        Route::post('{orderId}/sync-status', [PaymentController::class, 'syncStatus']);
+    });
+
+    // Shippings (Komerce)
+    Route::prefix('shippings')->group(function () {
+        Route::get('destinations', [KomerceController::class, 'destinations']);
+        Route::post('cost', [KomerceController::class, 'cost']);
     });
 
     // Wishlist
@@ -108,7 +118,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // ==================== BRANCH ====================
 
-    Route::prefix('branch')->middleware('auth:sanctum')->group(function () {
+    Route::prefix('branch')->middleware('role:branch')->group(function () {
         Route::get('dashboard', [BranchController::class, 'dashboard']);
         Route::put('profile', [BranchController::class, 'updateBranch']);
 
@@ -126,7 +136,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // ==================== ADMIN ====================
 
-    Route::prefix('admin')->group(function () {
+    Route::prefix('admin')->middleware('role:admin')->group(function () {
         Route::get('dashboard', [AdminController::class, 'dashboard']);
         Route::get('transactions', [AdminController::class, 'transactions']);
         Route::get('users', [AdminController::class, 'users']);

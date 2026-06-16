@@ -99,13 +99,13 @@ class ChatController extends Controller
 
         // Trigger FCM notification
         $receiver = User::find($request->receiver_id);
-        if ($receiver && $receiver->fcm_token) {
+        if ($receiver) {
             $senderName = $user->nama;
             if ($user->role === 'branch' && $user->branch) {
                 $senderName = $user->branch->nama_branch;
             }
             FcmHelper::sendToUser(
-                $receiver->fcm_token,
+                $receiver,
                 'Pesan Baru dari ' . $senderName,
                 $request->message,
                 ['type' => 'chat_message', 'sender_id' => (string) $user->id]

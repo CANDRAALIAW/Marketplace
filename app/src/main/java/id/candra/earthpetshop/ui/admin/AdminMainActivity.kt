@@ -37,15 +37,9 @@ class AdminMainActivity : AppCompatActivity() {
 
         binding.bottomNav.setOnItemSelectedListener { item ->
             when (item.itemId) {
-                R.id.nav_dashboard -> showFragment(AdminDashboardFragment())
-                R.id.nav_branches  -> showFragment(AdminBranchFragment())
-                R.id.nav_profile   -> {
-                    TokenManager(this).clear()
-                    RetrofitClient.reset()
-                    startActivity(Intent(this, LoginActivity::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                    })
-                }
+                R.id.nav_dashboard    -> showFragment(AdminDashboardFragment())
+                R.id.nav_transactions -> showFragment(AdminTransactionFragment())
+                R.id.nav_branches     -> showFragment(AdminBranchFragment())
             }
             true
         }
@@ -57,6 +51,7 @@ class AdminMainActivity : AppCompatActivity() {
             .commit()
     }
 }
+
 
 class AdminDashboardFragment : Fragment() {
 
@@ -75,6 +70,7 @@ class AdminDashboardFragment : Fragment() {
     private var currentWeeklyRevenue: List<RevenuePoint> = emptyList()
     private var currentPeriodLabel: String = ""
     private var currentBranchRevenues: List<BranchRevenue> = emptyList()
+    private var currentSpinnerSelectionIndex: Int = 0
 
     init {
         val calendar = java.util.Calendar.getInstance()
@@ -88,7 +84,27 @@ class AdminDashboardFragment : Fragment() {
 
         binding.swipeRefresh.setOnRefreshListener { loadDashboard(selectedPeriod) }
         binding.btnNotification.setOnClickListener { showAdminNotifications() }
-        binding.btnProfile.setOnClickListener { showAdminProfile() }
+
+        // Tombol logout di kanan atas header
+        binding.btnAdminLogout.setOnClickListener {
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Keluar Akun")
+                .setMessage("Apakah Anda yakin ingin keluar dari akun admin?")
+                .setPositiveButton("Ya, Keluar") { _, _ ->
+                    val context = requireContext()
+                    val tokenManager = TokenManager(context)
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        try { RetrofitClient.getApiService().logout() } catch (e: Exception) { }
+                        tokenManager.clear()
+                        RetrofitClient.reset()
+                        startActivity(Intent(context, LoginActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        })
+                    }
+                }
+                .setNegativeButton("Batal", null)
+                .show()
+        }
 
         binding.toggleGroupPeriod.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (isChecked) {
@@ -104,6 +120,13 @@ class AdminDashboardFragment : Fragment() {
 
         binding.btnSelectPeriodFilter.setOnClickListener {
             showPeriodPickerDialog()
+        }
+
+        binding.spinnerViewSelect.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                updateDashboardView(position)
+            }
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
         }
 
         binding.tvShowAllTable.setOnClickListener {
@@ -248,6 +271,22 @@ class AdminDashboardFragment : Fragment() {
                     currentPeriodLabel = data.periodLabel
                     currentBranchRevenues = data.branchRevenues
 
+                    // Populate Spinner Options
+                    val spinnerOptions = listOf("Grafik", "Tabel Total") + data.branchRevenues.map { "Tabel ${it.namaBranch}" }
+                    val spinnerAdapter = android.widget.ArrayAdapter(
+                        requireContext(),
+                        android.R.layout.simple_spinner_item,
+                        spinnerOptions
+                    ).apply {
+                        setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+                    }
+                    binding.spinnerViewSelect.adapter = spinnerAdapter
+                    if (currentSpinnerSelectionIndex >= spinnerOptions.size) {
+                        currentSpinnerSelectionIndex = 0
+                    }
+                    binding.spinnerViewSelect.setSelection(currentSpinnerSelectionIndex)
+                    updateDashboardView(currentSpinnerSelectionIndex)
+
                     // Populate recent transactions list
                     val transactionsRes = RetrofitClient.getApiService().getAdminTransactions(page = 1)
                     if (transactionsRes.isSuccessful) {
@@ -288,6 +327,63 @@ class AdminDashboardFragment : Fragment() {
             } finally {
                 binding.swipeRefresh.isRefreshing = false
             }
+        }
+    }
+
+    private fun updateDashboardView(position: Int) {
+        currentSpinnerSelectionIndex = position
+        when (position) {
+            0 -> {
+                binding.orderChartView.visibility = View.VISIBLE
+                binding.layoutAdminTableContainer.visibility = View.GONE
+            }
+            1 -> {
+                binding.orderChartView.visibility = View.GONE
+                binding.layoutAdminTableContainer.visibility = View.VISIBLE
+                populateInlineTable(currentWeeklyRevenue)
+            }
+            else -> {
+                binding.orderChartView.visibility = View.GONE
+                binding.layoutAdminTableContainer.visibility = View.VISIBLE
+                val branchIndex = position - 2
+                if (branchIndex in currentBranchRevenues.indices) {
+                    populateInlineTable(currentBranchRevenues[branchIndex].points)
+                }
+            }
+        }
+    }
+
+    private fun populateInlineTable(points: List<RevenuePoint>) {
+        val container = binding.layoutAdminTableContainer
+        container.removeAllViews()
+
+        // Inflate Header
+        val headerView = layoutInflater.inflate(R.layout.item_chart_header, container, false)
+        container.addView(headerView)
+
+        // Inflate Rows
+        points.forEach { pt ->
+            val rowView = layoutInflater.inflate(R.layout.item_chart_row, container, false)
+            val tvLabel = rowView.findViewById<android.widget.TextView>(R.id.tvRowLabel)
+            val tvCompleted = rowView.findViewById<android.widget.TextView>(R.id.tvRowCompleted)
+            val tvCancelled = rowView.findViewById<android.widget.TextView>(R.id.tvRowCancelled)
+            val tvTotalCount = rowView.findViewById<android.widget.TextView>(R.id.tvRowTotalCount)
+            val tvTotal = rowView.findViewById<android.widget.TextView>(R.id.tvRowTotal)
+
+            var labelText = if (pt.label.isNotEmpty()) pt.label else pt.date
+            if (labelText.contains("-") && labelText.length >= 8) {
+                val parts = labelText.split("-")
+                if (parts.size == 3) {
+                    labelText = parts[2]
+                }
+            }
+            tvLabel.text = labelText
+            tvCompleted.text = pt.count.toString()
+            tvCancelled.text = pt.cancelled.toString()
+            tvTotalCount.text = (pt.count + pt.cancelled).toString()
+            tvTotal.text = pt.total.toRupiah()
+
+            container.addView(rowView)
         }
     }
 
@@ -368,7 +464,7 @@ class AdminDashboardFragment : Fragment() {
                         btnConfirmRefund.setOnClickListener {
                             MaterialAlertDialogBuilder(context)
                                 .setTitle("Konfirmasi Refund")
-                                .setMessage("Apakah Anda yakin ingin menyetujui pengembalian dana untuk pesanan ini? Dana akan dikembalikan melalui Midtrans.")
+                                .setMessage("Apakah Anda yakin ingin menyetujui pengembalian dana untuk pesanan ini? Dana akan dikembalikan secara manual ke rekening pelanggan.")
                                 .setPositiveButton("Ya, Setujui") { confirmDialog, _ ->
                                     confirmDialog.dismiss()
                                     dialog.dismiss()
@@ -396,64 +492,24 @@ class AdminDashboardFragment : Fragment() {
         val container = dialogBinding.layoutChartTableModal
         container.removeAllViews()
 
-        // --- 1. TABEL TOTAL KESELURUHAN ---
-        // Title Total
-        val tvTotalTitle = android.widget.TextView(context).apply {
-            text = "Total Keseluruhan"
-            textSize = 14f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(context.getColor(R.color.primary))
-            setPadding(0, 16, 0, 12)
-        }
-        container.addView(tvTotalTitle)
-
-        // Header Total
-        val totalHeader = layoutInflater.inflate(R.layout.item_chart_header, container, false)
-        container.addView(totalHeader)
-
-        // Rows Total
-        currentWeeklyRevenue.forEach { pt ->
-            val rowView = layoutInflater.inflate(R.layout.item_chart_row, container, false)
-            val tvLabel = rowView.findViewById<android.widget.TextView>(R.id.tvRowLabel)
-            val tvCompleted = rowView.findViewById<android.widget.TextView>(R.id.tvRowCompleted)
-            val tvCancelled = rowView.findViewById<android.widget.TextView>(R.id.tvRowCancelled)
-            val tvTotalCount = rowView.findViewById<android.widget.TextView>(R.id.tvRowTotalCount)
-            val tvTotal = rowView.findViewById<android.widget.TextView>(R.id.tvRowTotal)
-
-            var labelText = if (pt.label.isNotEmpty()) pt.label else pt.date
-            if (labelText.contains("-") && labelText.length >= 8) {
-                val parts = labelText.split("-")
-                if (parts.size == 3) {
-                    labelText = parts[2]
-                }
-            }
-            tvLabel.text = labelText
-            tvCompleted.text = pt.count.toString()
-            tvCancelled.text = pt.cancelled.toString()
-            tvTotalCount.text = (pt.count + pt.cancelled).toString()
-            tvTotal.text = pt.total.toRupiah()
-
-            container.addView(rowView)
-        }
-
-        // --- 2. TABEL PER CABANG ---
-        currentBranchRevenues.forEach { br ->
-            // Title Cabang
-            val tvBranchTitle = android.widget.TextView(context).apply {
-                text = "Cabang: ${br.namaBranch}"
+        if (currentSpinnerSelectionIndex == 0 || currentSpinnerSelectionIndex == 1) {
+            // --- 1. TABEL TOTAL KESELURUHAN ---
+            // Title Total
+            val tvTotalTitle = android.widget.TextView(context).apply {
+                text = "Total Keseluruhan"
                 textSize = 14f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(context.getColor(R.color.text_primary))
-                setPadding(0, 32, 0, 12)
+                setTextColor(context.getColor(R.color.primary))
+                setPadding(0, 16, 0, 12)
             }
-            container.addView(tvBranchTitle)
+            container.addView(tvTotalTitle)
 
-            // Header Cabang
-            val branchHeader = layoutInflater.inflate(R.layout.item_chart_header, container, false)
-            container.addView(branchHeader)
+            // Header Total
+            val totalHeader = layoutInflater.inflate(R.layout.item_chart_header, container, false)
+            container.addView(totalHeader)
 
-            // Rows Cabang
-            br.points.forEach { pt ->
+            // Rows Total
+            currentWeeklyRevenue.forEach { pt ->
                 val rowView = layoutInflater.inflate(R.layout.item_chart_row, container, false)
                 val tvLabel = rowView.findViewById<android.widget.TextView>(R.id.tvRowLabel)
                 val tvCompleted = rowView.findViewById<android.widget.TextView>(R.id.tvRowCompleted)
@@ -475,6 +531,50 @@ class AdminDashboardFragment : Fragment() {
                 tvTotal.text = pt.total.toRupiah()
 
                 container.addView(rowView)
+            }
+        } else {
+            // --- 2. TABEL PER CABANG TERPILIH ---
+            val branchIndex = currentSpinnerSelectionIndex - 2
+            if (branchIndex in currentBranchRevenues.indices) {
+                val br = currentBranchRevenues[branchIndex]
+                // Title Cabang
+                val tvBranchTitle = android.widget.TextView(context).apply {
+                    text = "Cabang: ${br.namaBranch}"
+                    textSize = 14f
+                    setTypeface(null, android.graphics.Typeface.BOLD)
+                    setTextColor(context.getColor(R.color.text_primary))
+                    setPadding(0, 16, 0, 12)
+                }
+                container.addView(tvBranchTitle)
+
+                // Header Cabang
+                val branchHeader = layoutInflater.inflate(R.layout.item_chart_header, container, false)
+                container.addView(branchHeader)
+
+                // Rows Cabang
+                br.points.forEach { pt ->
+                    val rowView = layoutInflater.inflate(R.layout.item_chart_row, container, false)
+                    val tvLabel = rowView.findViewById<android.widget.TextView>(R.id.tvRowLabel)
+                    val tvCompleted = rowView.findViewById<android.widget.TextView>(R.id.tvRowCompleted)
+                    val tvCancelled = rowView.findViewById<android.widget.TextView>(R.id.tvRowCancelled)
+                    val tvTotalCount = rowView.findViewById<android.widget.TextView>(R.id.tvRowTotalCount)
+                    val tvTotal = rowView.findViewById<android.widget.TextView>(R.id.tvRowTotal)
+
+                    var labelText = if (pt.label.isNotEmpty()) pt.label else pt.date
+                    if (labelText.contains("-") && labelText.length >= 8) {
+                        val parts = labelText.split("-")
+                        if (parts.size == 3) {
+                            labelText = parts[2]
+                        }
+                    }
+                    tvLabel.text = labelText
+                    tvCompleted.text = pt.count.toString()
+                    tvCancelled.text = pt.cancelled.toString()
+                    tvTotalCount.text = (pt.count + pt.cancelled).toString()
+                    tvTotal.text = pt.total.toRupiah()
+
+                    container.addView(rowView)
+                }
             }
         }
 
@@ -521,7 +621,27 @@ class AdminBranchFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         binding.btnNotification.setOnClickListener { showAdminNotifications() }
-        binding.btnProfile.setOnClickListener { showAdminProfile() }
+
+        binding.btnAdminLogoutBranch.setOnClickListener {
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Keluar Akun")
+                .setMessage("Apakah Anda yakin ingin keluar dari akun admin?")
+                .setPositiveButton("Ya, Keluar") { _, _ ->
+                    val context = requireContext()
+                    val tokenManager = TokenManager(context)
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        try { RetrofitClient.getApiService().logout() } catch (e: Exception) { }
+                        tokenManager.clear()
+                        RetrofitClient.reset()
+                        startActivity(Intent(context, LoginActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        })
+                    }
+                }
+                .setNegativeButton("Batal", null)
+                .show()
+        }
+
         binding.fabAddBranch.setOnClickListener { showAddBranchDialog() }
 
         branchAdapter = AdminBranchAdapter { branch ->

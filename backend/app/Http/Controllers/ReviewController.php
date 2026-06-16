@@ -20,11 +20,20 @@ class ReviewController extends Controller
 
         $user = $request->user();
 
-        // Validasi: pastikan order milik user dan sudah selesai
-        $order = Order::where('order_id', $request->order_id)
+        // Validasi: pastikan order milik user dan sudah selesai, serta load items
+        $order = Order::with('items')->where('order_id', $request->order_id)
             ->where('user_id', $user->id)
             ->where('status', 'selesai')
             ->firstOrFail();
+
+        // Validasi: produk yang di-review harus ada dalam order ini
+        $productInOrder = $order->items->contains('product_id', $request->product_id);
+        if (!$productInOrder) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Produk tidak ditemukan dalam pesanan ini'
+            ], 400);
+        }
 
         // Cek duplikasi review
         $exists = Review::where('user_id', $user->id)

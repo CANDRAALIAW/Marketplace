@@ -111,19 +111,19 @@ class FcmHelper
     private static function createJwt(array $credentials): string
     {
         $now    = time();
-        $header = base64_encode(json_encode(['alg' => 'RS256', 'typ' => 'JWT']));
-        $payload = base64_encode(json_encode([
+        $header = rtrim(strtr(base64_encode(json_encode(['alg' => 'RS256', 'typ' => 'JWT'])), '+/', '-_'), '=');
+        $payload = rtrim(strtr(base64_encode(json_encode([
             'iss'   => $credentials['client_email'],
             'sub'   => $credentials['client_email'],
             'aud'   => 'https://oauth2.googleapis.com/token',
             'iat'   => $now,
             'exp'   => $now + 3600,
             'scope' => 'https://www.googleapis.com/auth/firebase.messaging',
-        ]));
+        ])), '+/', '-_'), '=');
 
         $signingInput = "{$header}.{$payload}";
         openssl_sign($signingInput, $signature, $credentials['private_key'], 'sha256');
 
-        return "{$signingInput}." . base64_encode($signature);
+        return "{$signingInput}." . rtrim(strtr(base64_encode($signature), '+/', '-_'), '=');
     }
 }

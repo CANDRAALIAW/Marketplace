@@ -27,12 +27,25 @@ interface ApiService {
     @Multipart
     @POST("auth/profile")
     suspend fun updateProfileMultipart(
-        @Part("nama")      nama: RequestBody,
-        @Part("no_hp")     noHp: RequestBody,
-        @Part("alamat")    alamat: RequestBody,
-        @Part("latitude")  latitude: RequestBody?,
-        @Part("longitude") longitude: RequestBody?,
-        @Part avatar:      MultipartBody.Part?
+        @Part("nama")                 nama: RequestBody,
+        @Part("no_hp")                noHp: RequestBody,
+        @Part("no_hp_alternatif")     noHpAlternatif: RequestBody? = null,
+        @Part("alamat")               alamat: RequestBody,
+        @Part("catatan_pengiriman")   catatanPengiriman: RequestBody? = null,
+        @Part("latitude")             latitude: RequestBody? = null,
+        @Part("longitude")            longitude: RequestBody? = null,
+        @Part("destination_id")       destinationId: RequestBody? = null,
+        @Part("jenis_kelamin")        jenisKelamin: RequestBody? = null,
+        @Part("tanggal_lahir")        tanggalLahir: RequestBody? = null,
+        @Part("nama_jalan")           namaJalan: RequestBody? = null,
+        @Part("no_rumah")             noRumah: RequestBody? = null,
+        @Part("rt_rw")                rtRw: RequestBody? = null,
+        @Part("kelurahan")            kelurahan: RequestBody? = null,
+        @Part("kecamatan")            kecamatan: RequestBody? = null,
+        @Part("kota")                 kota: RequestBody? = null,
+        @Part("provinsi")             provinsi: RequestBody? = null,
+        @Part("kode_pos")             kodePos: RequestBody? = null,
+        @Part avatar:                 MultipartBody.Part? = null
     ): Response<ApiResponse<User>>
 
     @POST("auth/fcm-token")
@@ -164,6 +177,9 @@ interface ApiService {
     @POST("orders/{id}/cancel")
     suspend fun cancelOrder(@Path("id") id: Int): Response<ApiResponse<Any>>
 
+    @POST("orders/{id}/complete")
+    suspend fun completeOrder(@Path("id") id: Int): Response<ApiResponse<Any>>
+
     @PUT("branch/orders/{id}/status")
     suspend fun updateOrderStatus(
         @Path("id") id: Int,
@@ -180,14 +196,25 @@ interface ApiService {
     @POST("payments/create")
     suspend fun createPayment(@Body body: Map<String, @JvmSuppressWildcards Any>): Response<ApiResponse<PaymentInitData>>
 
+    @Multipart
     @POST("payments/confirm")
-    suspend fun confirmPayment(@Body body: Map<String, @JvmSuppressWildcards Any>): Response<ApiResponse<Payment>>
+    suspend fun confirmPayment(
+        @Part("payment_id") paymentId: RequestBody,
+        @Part("metode") metode: RequestBody,
+        @Part buktiPembayaran: MultipartBody.Part
+    ): Response<ApiResponse<Payment>>
 
     @GET("payments/{orderId}/status")
     suspend fun getPaymentStatus(@Path("orderId") orderId: Int): Response<ApiResponse<Map<String, Any>>>
 
-    @POST("payments/{orderId}/sync-status")
-    suspend fun syncPaymentStatus(@Path("orderId") orderId: Int): Response<ApiResponse<Map<String, Any>>>
+    // ==================== KOMERCE SHIPPING ====================
+    @GET("shippings/destinations")
+    suspend fun searchDestinations(@Query("search") search: String): Response<ApiResponse<List<KomerceDestination>>>
+
+    @POST("shippings/cost")
+    suspend fun calculateShippingCost(@Body body: ShippingCostRequest): Response<ApiResponse<List<ShippingCostOption>>>
+
+
 
     // ==================== REVIEWS ====================
     @POST("reviews")

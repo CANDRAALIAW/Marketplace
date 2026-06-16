@@ -11,7 +11,9 @@ class User extends Authenticatable
     use HasApiTokens, Notifiable;
 
     protected $fillable = [
-        'nama', 'email', 'password', 'no_hp', 'alamat', 'latitude', 'longitude', 'role', 'avatar', 'fcm_token',
+        'nama', 'email', 'password', 'no_hp', 'alamat', 'latitude', 'longitude', 'role', 'avatar', 'fcm_token', 'destination_id',
+        'jenis_kelamin', 'tanggal_lahir', 'no_hp_alternatif', 'catatan_pengiriman',
+        'nama_jalan', 'no_rumah', 'rt_rw', 'kelurahan', 'kecamatan', 'kota', 'provinsi', 'kode_pos',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -48,5 +50,10 @@ class User extends Authenticatable
     public function notifications()
     {
         return $this->hasMany(Notification::class, 'user_id');
+    }
+
+    public function shippingDestination()
+    {
+        return $this->belongsTo(ShippingDestination::class, 'destination_id');
     }
 }

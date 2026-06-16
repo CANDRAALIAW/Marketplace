@@ -22,6 +22,13 @@ class CartController extends Controller
             ])
             ->get();
 
+        // Hapus cart items yang produknya sudah tidak aktif
+        $inactiveItems = $items->filter(fn($item) => !$item->product || !$item->product->is_active);
+        if ($inactiveItems->isNotEmpty()) {
+            CartItem::whereIn('cart_item_id', $inactiveItems->pluck('cart_item_id'))->delete();
+            $items = $items->filter(fn($item) => $item->product && $item->product->is_active)->values();
+        }
+
         // Group by branch
         $grouped = $items->groupBy('branch_id')->map(function ($branchItems) {
             $branch = $branchItems->first()->branch;
@@ -35,10 +42,11 @@ class CartController extends Controller
         return response()->json([
             'success' => true,
             'data'    => [
-                'cart_id'     => $cart->cart_id,
-                'branches'    => $grouped,
-                'grand_total' => $items->sum('subtotal'),
-                'item_count'  => (int) $items->sum('qty'), // total quantity, bukan jumlah rows
+                'cart_id'          => $cart->cart_id,
+                'branches'         => $grouped,
+                'grand_total'      => $items->sum('subtotal'),
+                'item_count'       => (int) $items->sum('qty'),
+                'removed_inactive' => $inactiveItems->count(), // info ke client jika ada yang dihapus
             ],
         ]);
     }
@@ -89,9 +97,16 @@ class CartController extends Controller
 
     public function update(Request $request, $id)
     {
+        $request->validate(['qty' => 'required|integer|min:1']);
+
         $cart     = Cart::where('user_id', $request->user()->id)->firstOrFail();
         $cartItem = CartItem::where('cart_item_id', $id)->where('cart_id', $cart->cart_id)->firstOrFail();
         $product  = Product::find($cartItem->product_id);
+
+        if (!$product || !$product->is_active) {
+            $cartItem->delete();
+            return response()->json(['success' => false, 'message' => 'Produk tidak lagi tersedia dan telah dihapus dari keranjang'], 400);
+        }
 
         if ($request->qty > $product->stok) {
             return response()->json(['success' => false, 'message' => 'Stok tidak mencukupi'], 400);

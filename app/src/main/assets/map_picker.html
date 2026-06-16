@@ -15,7 +15,7 @@
             height: 100%;
             width: 100%;
             font-family: 'Inter', sans-serif;
-            background-color: #F5F6F8;
+            background-color: #F3F4F6;
             overflow: hidden;
         }
         #map {
@@ -26,7 +26,8 @@
             bottom: 0;
             z-index: 1;
         }
-        /* Top Search Bar */
+        
+        /* Modern Floating Search Card */
         .search-container {
             position: absolute;
             top: 16px;
@@ -35,9 +36,22 @@
             z-index: 10;
             display: flex;
             background: white;
-            border-radius: 24px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-            padding: 4px 8px 4px 16px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            padding: 6px 12px;
+            align-items: center;
+            border: 1px solid #E5E7EB;
+            transition: all 0.3s ease;
+        }
+        .search-container:focus-within {
+            box-shadow: 0 4px 24px rgba(233, 30, 140, 0.15);
+            border-color: #E91E8C;
+        }
+        .search-icon {
+            color: #9CA3AF;
+            margin-right: 10px;
+            font-size: 16px;
+            display: flex;
             align-items: center;
         }
         .search-input {
@@ -46,144 +60,255 @@
             outline: none;
             font-size: 14px;
             font-family: 'Inter', sans-serif;
-            color: #2D1B2E;
+            color: #1F2937;
             height: 36px;
+            background: transparent;
+        }
+        .search-clear {
+            background: none;
+            border: none;
+            outline: none;
+            color: #9CA3AF;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 0 8px;
+            display: none;
+            align-items: center;
+            justify-content: center;
         }
         .search-button {
             background: #E91E8C;
             border: none;
             outline: none;
             color: white;
-            border-radius: 50%;
-            width: 32dp;
-            height: 32px;
-            width: 32px;
+            border-radius: 12px;
+            height: 36px;
+            padding: 0 16px;
             display: flex;
             justify-content: center;
             align-items: center;
             cursor: pointer;
             font-size: 14px;
+            font-weight: 600;
+            font-family: 'Outfit', sans-serif;
+            transition: background 0.2s;
+            margin-left: 8px;
         }
-        /* Center Pin Overlay */
+        .search-button:active {
+            background: #C2185B;
+        }
+
+        /* Center Pin Overlay & Animations */
         .center-pin {
             position: absolute;
             top: 50%;
             left: 50%;
-            transform: translate(-50%, -100%);
             z-index: 5;
             pointer-events: none;
-            margin-top: -15px; /* Offset for map projection center */
             display: flex;
             flex-direction: column;
             align-items: center;
+            transform: translate(-50%, -100%);
+            margin-top: -12px; /* Center adjustment */
+            transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
+        
+        /* Modern Map Marker Pin */
         .pin-marker {
-            width: 36px;
-            height: 36px;
+            width: 38px;
+            height: 38px;
             background: #E91E8C;
             border-radius: 50% 50% 50% 0;
             transform: rotate(-45deg);
-            box-shadow: -2px 2px 4px rgba(0,0,0,0.3);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
             border: 2px solid white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.3s;
         }
+        /* Inner dot in pin */
         .pin-marker::after {
             content: '';
             width: 12px;
             height: 12px;
             background: white;
-            position: absolute;
             border-radius: 50%;
-            top: 12px;
-            left: 12px;
+            transform: rotate(45deg);
         }
         .pin-shadow {
-            width: 8px;
-            height: 4px;
+            width: 10px;
+            height: 5px;
             background: rgba(0,0,0,0.25);
             border-radius: 50%;
-            margin-top: -2px;
+            margin-top: 2px;
+            transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.25s;
         }
-        /* Bottom Info Sheet */
+        
+        /* Interactive bounce classes when map drags */
+        .center-pin.dragging {
+            transform: translate(-50%, -125%);
+        }
+        .center-pin.dragging .pin-shadow {
+            transform: scale(0.4);
+            opacity: 0.15;
+        }
+
+        /* Floating GPS Location Button */
+        .gps-button {
+            position: absolute;
+            bottom: 232px;
+            right: 16px;
+            width: 50px;
+            height: 50px;
+            background: white;
+            border-radius: 50%;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            z-index: 10;
+            border: 1px solid #E5E7EB;
+            outline: none;
+            transition: transform 0.2s, background-color 0.2s;
+        }
+        .gps-button:active {
+            transform: scale(0.9);
+            background-color: #F9FAFB;
+        }
+
+        /* Bottom Sheet UI */
         .bottom-sheet {
             position: absolute;
             bottom: 0;
             left: 0;
             right: 0;
             background: white;
-            border-top-left-radius: 24px;
-            border-top-right-radius: 24px;
-            box-shadow: 0 -4px 16px rgba(0,0,0,0.1);
+            border-top-left-radius: 28px;
+            border-top-right-radius: 28px;
+            box-shadow: 0 -4px 24px rgba(0,0,0,0.08);
             z-index: 10;
-            padding: 20px;
+            padding: 20px 24px 24px 24px;
             box-sizing: border-box;
             display: flex;
             flex-direction: column;
+            border-top: 1px solid #F3F4F6;
         }
         .sheet-handle {
-            width: 40px;
-            height: 4px;
+            width: 48px;
+            height: 5px;
             background: #E5E7EB;
-            border-radius: 2px;
+            border-radius: 3px;
             align-self: center;
-            margin-bottom: 16px;
+            margin-bottom: 18px;
+        }
+        .info-layout {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 20px;
+        }
+        .info-icon {
+            width: 42px;
+            height: 42px;
+            background: #FDF2F8;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 14px;
+            flex-shrink: 0;
+        }
+        .info-text-container {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            overflow: hidden;
         }
         .location-title {
             font-family: 'Outfit', sans-serif;
             font-weight: 700;
             font-size: 16px;
-            color: #2D1B2E;
-            margin-bottom: 8px;
+            color: #1F2937;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            overflow: hidden;
         }
         .location-address {
             font-size: 13px;
-            color: #8B6B7A;
+            color: #6B7280;
             line-height: 1.5;
-            margin-bottom: 20px;
-            min-height: 40px;
-            max-height: 80px;
+            max-height: 60px;
             overflow-y: auto;
         }
         .confirm-btn {
-            background: #E91E8C;
+            background: linear-gradient(135deg, #E91E8C, #D81B60);
             color: white;
             border: none;
-            border-radius: 12px;
-            padding: 14px;
+            border-radius: 16px;
+            padding: 16px;
             font-family: 'Outfit', sans-serif;
             font-weight: 700;
             font-size: 15px;
             text-align: center;
             cursor: pointer;
-            box-shadow: 0 4px 8px rgba(233, 30, 140, 0.2);
-            transition: background 0.2s;
+            box-shadow: 0 4px 12px rgba(233, 30, 140, 0.25);
+            transition: all 0.2s;
+            outline: none;
         }
         .confirm-btn:active {
-            background: #C2185B;
+            transform: scale(0.98);
+            box-shadow: 0 2px 6px rgba(233, 30, 140, 0.15);
         }
     </style>
 </head>
 <body>
 
-    <!-- Search Bar -->
+    <!-- Search Bar Card -->
     <div class="search-container">
+        <div class="search-icon">🔍</div>
         <input type="text" id="search-input" class="search-input" placeholder="Cari alamat atau lokasi..." />
-        <button id="search-button" class="search-button">🔍</button>
+        <button id="search-clear" class="search-clear">✕</button>
+        <button id="search-button" class="search-button">Cari</button>
     </div>
 
     <!-- Map Container -->
     <div id="map"></div>
 
-    <!-- Center Pin -->
-    <div class="center-pin">
+    <!-- Center Pin with Bounce Overlay -->
+    <div class="center-pin" id="center-pin">
         <div class="pin-marker"></div>
         <div class="pin-shadow"></div>
     </div>
 
-    <!-- Bottom Sheet -->
+    <!-- Floating Geolocation Button -->
+    <button class="gps-button" id="gps-button" title="Gunakan Lokasi GPS Saat Ini">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E91E8C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <circle cx="12" cy="12" r="3" fill="#E91E8C"></circle>
+            <line x1="12" y1="1" x2="12" y2="4"></line>
+            <line x1="12" y1="20" x2="12" y2="23"></line>
+            <line x1="1" y1="12" x2="4" y2="12"></line>
+            <line x1="20" y1="12" x2="23" y2="12"></line>
+        </svg>
+    </button>
+
+    <!-- Bottom Sheet Details -->
     <div class="bottom-sheet">
         <div class="sheet-handle"></div>
-        <div class="location-title">Lokasi Terpilih</div>
-        <div id="location-address" class="location-address">Mengambil alamat...</div>
+        <div class="info-layout">
+            <div class="info-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E91E8C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                    <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+            </div>
+            <div class="info-text-container">
+                <div id="location-title" class="location-title">Pilih Lokasi</div>
+                <div id="location-address" class="location-address">Mengambil alamat...</div>
+            </div>
+        </div>
         <button id="confirm-btn" class="confirm-btn">KONFIRMASI LOKASI</button>
     </div>
 
@@ -212,16 +337,24 @@
         // Initialize Map
         map = L.map('map', {
             zoomControl: false // Hide default zoom buttons for clean UI
-        }).setView([defaultLat, defaultLng], 16);
+        }).setView([defaultLat, defaultLng], 17);
 
-        // Add OpenStreetMap Tile Layer
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '© OpenStreetMap contributors'
+        // Add Google Maps Tile Layer
+        L.tileLayer('https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+            maxZoom: 20,
+            subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+            attribution: '© Google Maps'
         }).addTo(map);
 
-        // Get address on map idle
+        var pinElement = document.getElementById('center-pin');
+
+        // Bouncing animation on drag start and end
+        map.on('movestart', function() {
+            pinElement.classList.add('dragging');
+        });
+
         map.on('moveend', function() {
+            pinElement.classList.remove('dragging');
             var center = map.getCenter();
             updateAddress(center.lat, center.lng);
         });
@@ -230,7 +363,8 @@
         updateAddress(defaultLat, defaultLng);
 
         function updateAddress(lat, lng) {
-            document.getElementById('location-address').innerText = "Mengambil alamat...";
+            document.getElementById('location-title').innerText = "Mencari Lokasi...";
+            document.getElementById('location-address').innerText = "Mengambil alamat detail...";
             
             // Debounce geocoding request to prevent API spamming
             clearTimeout(geocodeTimeout);
@@ -244,23 +378,36 @@
                 })
                 .then(response => response.json())
                 .then(data => {
-                    if (data && data.display_name) {
+                    if (data && data.address) {
                         currentAddress = data.display_name;
-                        // Clean up trailing details like country name to make it look nicer
+                        
+                        // Formulate title based on details
+                        var title = data.address.road || 
+                                    data.address.suburb || 
+                                    data.address.city_district || 
+                                    data.address.village || 
+                                    data.address.neighbourhood || 
+                                    "Lokasi Terpilih";
+                        
+                        // Formulate secondary clean address text
                         var parts = currentAddress.split(', ');
                         if (parts.length > 3) {
-                            // Keep everything except postcode, country code, country
-                            parts = parts.slice(0, Math.max(3, parts.length - 3));
+                            // Strip postal code and country for cleanliness
+                            parts = parts.slice(0, parts.length - 2);
                         }
-                        var displayAddress = parts.join(', ');
-                        document.getElementById('location-address').innerText = displayAddress;
+                        var cleanedDetails = parts.join(', ');
+
+                        document.getElementById('location-title').innerText = title;
+                        document.getElementById('location-address').innerText = cleanedDetails;
                     } else {
                         currentAddress = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+                        document.getElementById('location-title').innerText = "Lokasi Terpilih";
                         document.getElementById('location-address').innerText = currentAddress;
                     }
                 })
                 .catch(err => {
                     currentAddress = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+                    document.getElementById('location-title').innerText = "Lokasi Terpilih";
                     document.getElementById('location-address').innerText = currentAddress;
                 });
             }, 800);
@@ -271,7 +418,9 @@
             var query = document.getElementById('search-input').value;
             if (!query) return;
             
-            document.getElementById('location-address').innerText = "Mencari lokasi...";
+            document.getElementById('location-title').innerText = "Mencari...";
+            document.getElementById('location-address').innerText = "Mencari lokasi yang Anda minta...";
+            
             var url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`;
             
             fetch(url, {
@@ -284,7 +433,7 @@
                 if (data && data.length > 0) {
                     var lat = parseFloat(data[0].lat);
                     var lon = parseFloat(data[0].lon);
-                    map.setView([lat, lon], 16);
+                    map.setView([lat, lon], 17);
                 } else {
                     alert("Lokasi tidak ditemukan");
                     var center = map.getCenter();
@@ -298,8 +447,47 @@
             });
         }
 
+        // GPS Location Button action
+        document.getElementById('gps-button').addEventListener('click', function() {
+            if (navigator.geolocation) {
+                document.getElementById('location-title').innerText = "Mencari Koordinat...";
+                document.getElementById('location-address').innerText = "Mengambil data satelit GPS...";
+                
+                navigator.geolocation.getCurrentPosition(function(position) {
+                    var lat = position.coords.latitude;
+                    var lng = position.coords.longitude;
+                    map.setView([lat, lng], 17);
+                    updateAddress(lat, lng);
+                }, function(error) {
+                    alert("Gagal mengakses GPS. Pastikan izin lokasi perangkat sudah diizinkan.");
+                    var center = map.getCenter();
+                    updateAddress(center.lat, center.lng);
+                }, {
+                    enableHighAccuracy: true,
+                    timeout: 8000,
+                    maximumAge: 0
+                });
+            } else {
+                alert("GPS tidak didukung di perangkat ini.");
+            }
+        });
+
+        // Search input clear button behavior
+        var searchInput = document.getElementById('search-input');
+        var searchClear = document.getElementById('search-clear');
+        
+        searchInput.addEventListener('input', function() {
+            searchClear.style.display = searchInput.value ? 'flex' : 'none';
+        });
+
+        searchClear.addEventListener('click', function() {
+            searchInput.value = '';
+            searchClear.style.display = 'none';
+            searchInput.focus();
+        });
+
         document.getElementById('search-button').addEventListener('click', performSearch);
-        document.getElementById('search-input').addEventListener('keypress', function(e) {
+        searchInput.addEventListener('keypress', function(e) {
             if (e.key === 'Enter') {
                 performSearch();
             }

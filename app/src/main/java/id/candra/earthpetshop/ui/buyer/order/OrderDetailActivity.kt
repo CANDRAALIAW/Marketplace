@@ -15,7 +15,7 @@ import id.candra.earthpetshop.R
 import id.candra.earthpetshop.data.api.RetrofitClient
 import id.candra.earthpetshop.data.local.TokenManager
 import id.candra.earthpetshop.databinding.ActivityOrderDetailBinding
-import id.candra.earthpetshop.ui.buyer.payment.MidtransWebViewActivity
+import id.candra.earthpetshop.ui.buyer.payment.PaymentActivity
 import id.candra.earthpetshop.ui.chat.ChatActivity
 import kotlinx.coroutines.launch
 
@@ -28,18 +28,10 @@ class OrderDetailActivity : AppCompatActivity() {
     private val paymentLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        loadOrderDetail()
-        when (result.resultCode) {
-            MidtransWebViewActivity.RESULT_PAYMENT_SUCCESS -> {
-                Toast.makeText(this, "✅ Pembayaran Berhasil!", Toast.LENGTH_LONG).show()
-            }
-            MidtransWebViewActivity.RESULT_PAYMENT_PENDING -> {
-                Toast.makeText(this, "⏳ Pembayaran Pending", Toast.LENGTH_LONG).show()
-            }
-            MidtransWebViewActivity.RESULT_PAYMENT_FAILED -> {
-                Toast.makeText(this, "❌ Pembayaran Gagal", Toast.LENGTH_LONG).show()
-            }
+        if (result.resultCode == RESULT_OK) {
+            Toast.makeText(this, "✅ Pembayaran Berhasil! Pesanan sedang diproses.", Toast.LENGTH_LONG).show()
         }
+        loadOrderDetail()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -67,6 +59,20 @@ class OrderDetailActivity : AppCompatActivity() {
                 .setPositiveButton("Ya, Batalkan") { dialog, _ ->
                     dialog.dismiss()
                     cancelOrder()
+                }
+                .setNegativeButton("Tidak") { dialog, _ ->
+                    dialog.dismiss()
+                }
+                .show()
+        }
+
+        binding.btnCompleteOrder.setOnClickListener {
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Pesanan Diterima")
+                .setMessage("Apakah Anda yakin telah menerima pesanan ini dan ingin menyelesaikannya?")
+                .setPositiveButton("Ya, Selesai") { dialog, _ ->
+                    dialog.dismiss()
+                    completeOrder()
                 }
                 .setNegativeButton("Tidak") { dialog, _ ->
                     dialog.dismiss()
@@ -157,49 +163,23 @@ class OrderDetailActivity : AppCompatActivity() {
 
                     var showPay = false
                     var showCancel = false
+                    var showComplete = false
 
                     if (order.status == "pending") {
                         showPay = true
                         showCancel = true
-                        // Auto sinkronisasi status jika masih pending
-                        syncPaymentStatus()
-                    } else if (order.status == "dibayar") {
-                        showCancel = true
+                    } else if (order.status == "dikirim") {
+                        showComplete = true
                     }
 
-                    if (showPay || showCancel) {
+                    if (showPay || showCancel || showComplete) {
                         binding.layoutActionButtons.visibility = View.VISIBLE
+                        binding.btnPayNow.visibility = if (showPay) View.VISIBLE else View.GONE
+                        binding.btnCancelOrder.visibility = if (showCancel) View.VISIBLE else View.GONE
+                        binding.btnCompleteOrder.visibility = if (showComplete) View.VISIBLE else View.GONE
                         binding.btnPayNow.isEnabled = true
                         binding.btnCancelOrder.isEnabled = true
-                        val density = resources.displayMetrics.density
-                        val marginPx = (8 * density).toInt()
-
-                        if (showPay && showCancel) {
-                            binding.btnPayNow.visibility = View.VISIBLE
-                            binding.btnCancelOrder.visibility = View.VISIBLE
-                            
-                            val cancelParams = binding.btnCancelOrder.layoutParams as ViewGroup.MarginLayoutParams
-                            cancelParams.rightMargin = marginPx
-                            binding.btnCancelOrder.layoutParams = cancelParams
-                            
-                            val payParams = binding.btnPayNow.layoutParams as ViewGroup.MarginLayoutParams
-                            payParams.leftMargin = marginPx
-                            binding.btnPayNow.layoutParams = payParams
-                        } else if (showPay) {
-                            binding.btnPayNow.visibility = View.VISIBLE
-                            binding.btnCancelOrder.visibility = View.GONE
-                            
-                            val payParams = binding.btnPayNow.layoutParams as ViewGroup.MarginLayoutParams
-                            payParams.leftMargin = 0
-                            binding.btnPayNow.layoutParams = payParams
-                        } else {
-                            binding.btnPayNow.visibility = View.GONE
-                            binding.btnCancelOrder.visibility = View.VISIBLE
-                            
-                            val cancelParams = binding.btnCancelOrder.layoutParams as ViewGroup.MarginLayoutParams
-                            cancelParams.rightMargin = 0
-                            binding.btnCancelOrder.layoutParams = cancelParams
-                        }
+                        binding.btnCompleteOrder.isEnabled = true
                     } else {
                         binding.layoutActionButtons.visibility = View.GONE
                     }
@@ -214,27 +194,6 @@ class OrderDetailActivity : AppCompatActivity() {
         }
     }
 
-    /**
-     * Sinkronisasi status pembayaran dari Midtrans API secara otomatis.
-     * Jika sudah settlement/capture, update status order ke 'dibayar'.
-     */
-    private fun syncPaymentStatus() {
-        lifecycleScope.launch {
-            try {
-                val syncResponse = RetrofitClient.getApiService().syncPaymentStatus(orderId)
-                if (syncResponse.isSuccessful && syncResponse.body()?.success == true) {
-                    val data = syncResponse.body()!!.data
-                    val orderStatus = data?.get("order_status")?.toString()
-                    if (orderStatus == "dibayar") {
-                        // Status berubah! Reload detail
-                        loadOrderDetail()
-                    }
-                }
-            } catch (e: Exception) {
-                // Tidak tampilkan error ke user, ini background sync
-            }
-        }
-    }
 
     private fun showWriteReviewDialog(productId: Int, productName: String) {
         val dialogView = layoutInflater.inflate(R.layout.dialog_write_review, null)
@@ -319,49 +278,34 @@ class OrderDetailActivity : AppCompatActivity() {
         }
     }
 
-    private fun initiateDirectPayment() {
-        val order = currentOrder ?: return
-        val method = order.payment?.metodePembayaran
-
+    private fun completeOrder() {
         lifecycleScope.launch {
             try {
                 binding.progressBar.visibility = View.VISIBLE
-                binding.btnPayNow.isEnabled = false
-                binding.btnCancelOrder.isEnabled = false
-
-                val requestParams = mutableMapOf<String, Any>("order_id" to orderId)
-                if (!method.isNullOrEmpty() && method != "midtrans") {
-                    requestParams["payment_method"] = method
-                }
-
-                val response = RetrofitClient.getApiService().createPayment(requestParams)
-
+                val response = RetrofitClient.getApiService().completeOrder(orderId)
+                binding.progressBar.visibility = View.GONE
+                
                 if (response.isSuccessful && response.body()?.success == true) {
-                    val paymentData = response.body()!!.data!!
-                    val paymentUrl = paymentData.paymentUrl
-
-                    if (!paymentUrl.isNullOrEmpty()) {
-                        val webIntent = Intent(this@OrderDetailActivity, MidtransWebViewActivity::class.java).apply {
-                            putExtra(MidtransWebViewActivity.EXTRA_PAYMENT_URL, paymentUrl)
-                            putExtra(MidtransWebViewActivity.EXTRA_ORDER_ID, orderId)
-                        }
-                        paymentLauncher.launch(webIntent)
-                    } else {
-                        Toast.makeText(this@OrderDetailActivity, "Gagal mendapatkan URL pembayaran", Toast.LENGTH_SHORT).show()
-                        enableActionButtons()
-                    }
+                    val msg = response.body()?.message ?: "Pesanan berhasil diselesaikan"
+                    Toast.makeText(this@OrderDetailActivity, msg, Toast.LENGTH_LONG).show()
+                    loadOrderDetail()
                 } else {
-                    val errMsg = response.body()?.message ?: "Gagal memproses pembayaran"
+                    val errMsg = response.body()?.message ?: "Gagal menyelesaikan pesanan"
                     Toast.makeText(this@OrderDetailActivity, errMsg, Toast.LENGTH_SHORT).show()
-                    enableActionButtons()
                 }
             } catch (e: Exception) {
-                Toast.makeText(this@OrderDetailActivity, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
-                enableActionButtons()
-            } finally {
                 binding.progressBar.visibility = View.GONE
+                Toast.makeText(this@OrderDetailActivity, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    private fun initiateDirectPayment() {
+        // Buka PaymentActivity (barcode flow)
+        val intent = Intent(this, id.candra.earthpetshop.ui.buyer.payment.PaymentActivity::class.java).apply {
+            putExtra("order_id", orderId)
+        }
+        paymentLauncher.launch(intent)
     }
 
     private fun enableActionButtons() {

@@ -1,19 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    fragment_cart.xml — Premium Cart with sticky bottom summary bar
+-->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:background="#F7F8FC">
 
-    <!-- Header Toolbar -->
+    <!-- ══════════════════════════════════
+         HEADER
+         ══════════════════════════════════ -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:padding="12dp"
-        android:background="@color/white">
+        android:paddingStart="12dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="14dp"
+        android:background="@color/white"
+        android:elevation="4dp">
 
         <!-- Back Button -->
         <ImageView
@@ -27,17 +37,40 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:focusable="true"
-            android:contentDescription="Kembali"/>
+            android:contentDescription="Kembali" />
+
+        <!-- Cart icon -->
+        <ImageView
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:src="@drawable/ic_cart"
+            android:layout_marginEnd="8dp"
+            app:tint="#E91E8C"
+            android:contentDescription="Keranjang" />
 
         <TextView
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:text="Keranjang"
             android:textSize="18sp"
             android:textStyle="bold"
-            android:textColor="@color/text_primary"/>
+            android:textColor="@color/text_primary" />
+
+        <!-- Item count badge -->
+        <TextView
+            android:id="@+id/tvHeaderItemCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="0 item"
+            android:textSize="12sp"
+            android:textColor="#8A94A6" />
+
     </LinearLayout>
 
+    <!-- ══════════════════════════════════
+         EMPTY STATE
+         ══════════════════════════════════ -->
     <LinearLayout
         android:id="@+id/emptyLayout"
         android:layout_width="match_parent"
@@ -46,11 +79,13 @@
         android:orientation="vertical"
         android:gravity="center"
         android:visibility="gone">
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="🛍️"
-            android:textSize="64sp"/>
+            android:textSize="72sp" />
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -58,15 +93,31 @@
             android:text="Keranjang masih kosong"
             android:textSize="18sp"
             android:textStyle="bold"
-            android:textColor="@color/primary"/>
+            android:textColor="@color/primary" />
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Waktunya belanja kebutuhan anabulmu!"
-            android:textColor="@color/text_secondary"/>
+            android:text="Waktunya belanja kebutuhan anabulmu! 🐱"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnShopNow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Mulai Belanja"
+            android:backgroundTint="#E91E8C"
+            android:paddingHorizontal="28dp"
+            app:cornerRadius="20dp" />
+
     </LinearLayout>
 
+    <!-- ══════════════════════════════════
+         CONTENT (List + Sticky Bottom Bar)
+         ══════════════════════════════════ -->
     <LinearLayout
         android:id="@+id/contentLayout"
         android:layout_width="match_parent"
@@ -75,44 +126,111 @@
         android:orientation="vertical"
         android:visibility="gone">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:padding="16dp"
-            android:background="@color/surface">
-            <TextView
-                android:id="@+id/tvItemCount"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="0 item"/>
-            <TextView
-                android:id="@+id/tvGrandTotal"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textStyle="bold"
-                android:textColor="@color/primary"
-                android:text="Rp 0"/>
-        </LinearLayout>
-
+        <!-- Product list -->
         <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
             android:id="@+id/swipeRefresh"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1">
+
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvCart"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:padding="8dp"/>
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
+                android:clipToPadding="false" />
+
         </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnCheckout"
+        <!-- ══════════════════════════════════
+             STICKY BOTTOM SUMMARY BAR
+             ══════════════════════════════════ -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Checkout"
-            android:layout_margin="16dp"/>
+            android:orientation="vertical"
+            android:background="@color/white"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="20dp"
+            android:elevation="16dp">
+
+            <!-- Divider -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="#F0E6F4"
+                android:layout_marginBottom="12dp" />
+
+            <!-- Total row -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="12dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Total Pembayaran"
+                        android:textColor="#8A94A6"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tvGrandTotal"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Rp 0"
+                        android:textStyle="bold"
+                        android:textColor="#E91E8C"
+                        android:textSize="20sp"
+                        android:letterSpacing="-0.01" />
+
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvItemCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0 item"
+                    android:textSize="12sp"
+                    android:textColor="#FFFFFF"
+                    android:background="@drawable/bg_chip_primary"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp" />
+
+            </LinearLayout>
+
+            <!-- Checkout button gradient -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCheckout"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:text="Checkout Sekarang →"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:textColor="#FFFFFF"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:backgroundTint="#E91E8C"
+                app:cornerRadius="16dp"
+                app:icon="@drawable/ic_cart"
+                app:iconTint="#FFFFFF"
+                app:iconGravity="textStart"
+                app:iconSize="18dp" />
+
+        </LinearLayout>
+
     </LinearLayout>
+
 </LinearLayout>

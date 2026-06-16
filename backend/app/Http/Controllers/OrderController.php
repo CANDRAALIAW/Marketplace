@@ -23,6 +23,7 @@ class OrderController extends Controller
             'catatan'           => 'nullable|string',
             'jasa_pengiriman'   => 'required|string',
             'branch_ids'        => 'nullable|array', // checkout item dari cabang tertentu saja
+            // Catatan: ongkir TIDAK diterima dari client, selalu dihitung server-side
         ]);
 
         $user = $request->user();
@@ -45,29 +46,101 @@ class OrderController extends Controller
             return response()->json(['success' => false, 'message' => 'Tidak ada item untuk di-checkout'], 400);
         }
 
+        // Validasi stok sebelum checkout (cegah overselling)
+        foreach ($items as $item) {
+            if (!$item->product || !$item->product->is_active) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Produk '{$item->product->nama_product}' sudah tidak tersedia"
+                ], 400);
+            }
+            if ($item->qty > $item->product->stok) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Stok '{$item->product->nama_product}' tidak mencukupi (tersisa {$item->product->stok})"
+                ], 400);
+            }
+        }
+
         $createdOrders = [];
+        $komerceService = new \App\Services\KomerceService();
 
-        $ongkirMap = [
-            'J&T Express' => 10000,
-            'JNE Reguler' => 12000,
-            'SiCepat Reguler' => 9000,
-            'POS Indonesia' => 11000,
-            'GoSend Instant' => 22000,
-        ];
-        $ongkir = $ongkirMap[$request->jasa_pengiriman] ?? 10000;
-
-        DB::transaction(function () use ($items, $user, $request, $ongkir, &$createdOrders) {
+        DB::transaction(function () use ($items, $user, $request, $komerceService, &$createdOrders) {
             $grouped = $items->groupBy('branch_id');
 
             foreach ($grouped as $branchId => $branchItems) {
                 $total = $branchItems->sum('subtotal');
+                $branch = \App\Models\Branch::find($branchId);
+
+                // Hitung total berat dalam gram untuk cabang ini
+                $totalWeight = 0;
+                foreach ($branchItems as $item) {
+                    $totalWeight += ($item->product->berat ?? 100) * $item->qty;
+                }
+
+                // Ekstrak nama kurir dari jasa_pengiriman (misal: "JNE Standard" -> "jne")
+                $courierParts = explode(' ', $request->jasa_pengiriman);
+                $courierName = $courierParts[0] ?? 'JNE';
+
+                $courierCode = 'jne';
+                switch (strtolower($courierName)) {
+                    case 'sicepat':
+                        $courierCode = 'sicepat';
+                        break;
+                    case 'j&t':
+                        $courierCode = 'jnt';
+                        break;
+                    case 'pos':
+                        $courierCode = 'pos';
+                        break;
+                    default:
+                        $courierCode = strtolower($courierName);
+                        break;
+                }
+
+                // Hitung ongkir dari server menggunakan KomerceService
+                // TIDAK menggunakan input dari client agar tidak bisa dimanipulasi
+                $branchOngkir = 10000; // Fallback default
+
+                if ($user->destination_id && $branch && $branch->destination_id) {
+                    // Komerce API v1 mengembalikan flat array:
+                    // [ { service, description, cost, etd }, ... ]
+                    $costs = $komerceService->calculateCost(
+                        $branch->destination_id,
+                        $user->destination_id,
+                        $totalWeight,
+                        $courierCode
+                    );
+
+                    if (is_array($costs) && !empty($costs)) {
+                        // Coba cocokkan service code dari nama jasa (misal: "JNE REG" → "REG")
+                        $serviceCode = isset($courierParts[1]) ? strtoupper($courierParts[1]) : '';
+
+                        $matchedCost = null;
+                        foreach ($costs as $costItem) {
+                            if ($serviceCode && strtoupper($costItem['service'] ?? '') === $serviceCode) {
+                                $matchedCost = $costItem['cost'] ?? null;
+                                break;
+                            }
+                        }
+
+                        // Jika tidak ada yang cocok, ambil yang pertama
+                        if ($matchedCost === null && !empty($costs[0])) {
+                            $matchedCost = $costs[0]['cost'] ?? null;
+                        }
+
+                        if ($matchedCost !== null) {
+                            $branchOngkir = (double) $matchedCost;
+                        }
+                    }
+                }
 
                 $order = Order::create([
                     'user_id'           => $user->id,
                     'branch_id'         => $branchId,
                     'order_code'        => 'EP-' . strtoupper(Str::random(8)),
                     'total_harga'       => $total,
-                    'ongkir'            => $ongkir,
+                    'ongkir'            => $branchOngkir,
                     'jasa_pengiriman'   => $request->jasa_pengiriman,
                     'status'            => 'pending',
                     'alamat_pengiriman' => $request->alamat_pengiriman,
@@ -159,12 +232,20 @@ class OrderController extends Controller
 
     public function updateStatus(Request $request, $id)
     {
-        $request->validate(['status' => 'required|in:diproses,dikirim,selesai,dibatalkan']);
+        $request->validate(['status' => 'required|in:diproses,dikirim,selesai']);
 
         $branch = $request->user()->branch;
-        $order  = Order::where('order_id', $id)->where('branch_id', $branch->branch_id)->firstOrFail();
+        $order  = Order::with('items')->where('order_id', $id)->where('branch_id', $branch->branch_id)->firstOrFail();
 
         $order->update(['status' => $request->status]);
+
+        // Jika pesanan selesai, update counter terjual untuk setiap produk
+        if ($request->status === 'selesai') {
+            foreach ($order->items as $item) {
+                Product::where('product_id', $item->product_id)
+                    ->increment('terjual', $item->qty);
+            }
+        }
 
         // Notifikasi ke pembeli
         $statusLabel = [
@@ -186,62 +267,62 @@ class OrderController extends Controller
 
     public function cancel(Request $request, $id)
     {
-        $order = Order::where('order_id', $id)->where('user_id', $request->user()->id)->firstOrFail();
+        $order = Order::with('items')->where('order_id', $id)->where('user_id', $request->user()->id)->firstOrFail();
 
-        if (!in_array($order->status, ['pending', 'dibayar'])) {
-            return response()->json(['success' => false, 'message' => 'Pesanan tidak dapat dibatalkan'], 400);
+        // Hanya pesanan berstatus 'pending' yang bisa dibatalkan
+        if ($order->status !== 'pending') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pesanan yang sudah dibayar atau sedang diproses tidak dapat dibatalkan.'
+            ], 400);
         }
 
-        // Jika statusnya pending (belum bayar), langsung batalkan pesanan & cancel di Midtrans
-        if ($order->status === 'pending') {
-            $payment = Payment::where('order_id', $id)->first();
-            if ($payment && $payment->transaction_id) {
-                try {
-                    \Midtrans\Config::$serverKey    = config('services.midtrans.server_key');
-                    \Midtrans\Config::$isProduction = (bool) config('services.midtrans.is_production');
-                    \Midtrans\Config::$isSanitized  = true;
-                    \Midtrans\Config::$is3ds        = true;
-                    \Midtrans\Config::$curlOptions  = [
-                        CURLOPT_SSL_VERIFYPEER => false,
-                        CURLOPT_SSL_VERIFYHOST => false,
-                        CURLOPT_HTTPHEADER     => []
-                    ];
-                    
-                    \Midtrans\Transaction::cancel($payment->transaction_id);
-                    $payment->update(['status' => 'gagal']);
-                } catch (\Exception $e) {
-                    \Illuminate\Support\Facades\Log::error('Midtrans cancel error on order ' . $id . ': ' . $e->getMessage());
-                }
-            }
-
-            $order->update(['status' => 'dibatalkan']);
-
-            // Kembalikan stok
-            foreach ($order->items as $item) {
-                Product::where('product_id', $item->product_id)->increment('stok', $item->qty);
-            }
-
-            return response()->json(['success' => true, 'message' => 'Pesanan berhasil dibatalkan']);
+        // Update status pembayaran jika ada
+        $payment = Payment::where('order_id', $id)->first();
+        if ($payment) {
+            $payment->update(['status' => 'gagal']);
         }
 
-        // Jika statusnya sudah dibayar, ajukan refund ke admin pusat (tidak langsung dibatalkan/refund otomatis)
-        if ($order->status === 'dibayar') {
-            $order->update(['status' => 'butuh_refund']);
+        $order->update(['status' => 'dibatalkan']);
 
-            // Notifikasi ke Admin Pusat
-            $admin = \App\Models\User::where('role', 'admin')->first();
-            if ($admin) {
-                \App\Helpers\FcmHelper::sendToUser(
-                    $admin,
-                    'Permintaan Refund!',
-                    "Pelanggan meminta refund untuk pesanan #{$order->order_code}",
-                    ['order_id' => $order->order_id, 'type' => 'refund_request']
-                );
-            }
-
-            return response()->json(['success' => true, 'message' => 'Permintaan refund diajukan. Menunggu persetujuan admin pusat.']);
+        // Kembalikan stok
+        foreach ($order->items as $item) {
+            Product::where('product_id', $item->product_id)->increment('stok', $item->qty);
         }
 
-        return response()->json(['success' => false, 'message' => 'Gagal memproses pembatalan'], 400);
+        return response()->json(['success' => true, 'message' => 'Pesanan berhasil dibatalkan']);
+    }
+
+    public function complete(Request $request, $id)
+    {
+        $order = Order::with('items')->where('order_id', $id)->where('user_id', $request->user()->id)->firstOrFail();
+
+        // Hanya pesanan berstatus 'dikirim' yang bisa diselesaikan oleh pembeli
+        if ($order->status !== 'dikirim') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pesanan hanya dapat diselesaikan jika statusnya sedang dikirim.'
+            ], 400);
+        }
+
+        $order->update(['status' => 'selesai']);
+
+        // Update counter terjual untuk setiap produk
+        foreach ($order->items as $item) {
+            Product::where('product_id', $item->product_id)
+                ->increment('terjual', $item->qty);
+        }
+
+        // Notifikasi ke cabang
+        if ($order->branch && $order->branch->user) {
+            FcmHelper::sendToUser(
+                $order->branch->user,
+                'Pesanan Selesai!',
+                "Pesanan #{$order->order_code} telah diterima oleh pembeli.",
+                ['order_id' => $order->order_id, 'type' => 'order_completed']
+            );
+        }
+
+        return response()->json(['success' => true, 'message' => 'Pesanan berhasil diselesaikan']);
     }
 }

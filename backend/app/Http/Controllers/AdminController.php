@@ -400,30 +400,10 @@ class AdminController extends Controller
             return response()->json(['success' => false, 'message' => 'Pesanan tidak membutuhkan refund'], 400);
         }
 
-        // Eksekusi refund di Midtrans jika ada datanya
+        // Eksekusi refund secara manual jika ada datanya
         $payment = \App\Models\Payment::where('order_id', $id)->first();
-        if ($payment && $payment->transaction_id) {
-            try {
-                \Midtrans\Config::$serverKey    = config('services.midtrans.server_key');
-                \Midtrans\Config::$isProduction = (bool) config('services.midtrans.is_production');
-                \Midtrans\Config::$isSanitized  = true;
-                \Midtrans\Config::$is3ds        = true;
-                \Midtrans\Config::$curlOptions  = [
-                    CURLOPT_SSL_VERIFYPEER => false,
-                    CURLOPT_SSL_VERIFYHOST => false,
-                    CURLOPT_HTTPHEADER     => []
-                ];
-
-                $refundParams = [
-                    'refund_key' => 'refund-' . $order->order_code . '-' . time(),
-                    'amount'     => (int) $payment->jumlah_bayar,
-                    'reason'     => 'Refund disetujui oleh admin pusat'
-                ];
-                \Midtrans\Transaction::refund($payment->transaction_id, $refundParams);
-                $payment->update(['status' => 'refund']);
-            } catch (\Exception $e) {
-                \Illuminate\Support\Facades\Log::error('Admin Midtrans refund error: ' . $e->getMessage());
-            }
+        if ($payment) {
+            $payment->update(['status' => 'refund']);
         }
 
         // Update status order ke dibatalkan

@@ -23,16 +23,33 @@ data class PaginatedData<T>(
 // ==================== AUTH ====================
 
 data class User(
-    @SerializedName("id")        val id: Int = 0,
-    @SerializedName("nama")      val nama: String = "",
-    @SerializedName("email")     val email: String = "",
-    @SerializedName("no_hp")     val noHp: String? = null,
-    @SerializedName("alamat")    val alamat: String? = null,
-    @SerializedName("latitude")  val latitude: Double? = null,
-    @SerializedName("longitude") val longitude: Double? = null,
-    @SerializedName("role")      val role: String = "customer",
-    @SerializedName("avatar")    val avatar: String? = null,
-    @SerializedName("branch")    val branch: Branch? = null
+    @SerializedName("id")             val id: Int = 0,
+    @SerializedName("nama")           val nama: String = "",
+    @SerializedName("email")          val email: String = "",
+    @SerializedName("no_hp")          val noHp: String? = null,
+    @SerializedName("no_hp_alternatif") val noHpAlternatif: String? = null,
+    @SerializedName("jenis_kelamin")  val jenisKelamin: String? = null,
+    @SerializedName("tanggal_lahir")  val tanggalLahir: String? = null,
+    @SerializedName("alamat")         val alamat: String? = null,
+    @SerializedName("catatan_pengiriman") val catatanPengiriman: String? = null,
+    @SerializedName("nama_jalan")     val namaJalan: String? = null,
+    @SerializedName("no_rumah")       val noRumah: String? = null,
+    @SerializedName("rt_rw")          val rtRw: String? = null,
+    @SerializedName("kelurahan")      val kelurahan: String? = null,
+    @SerializedName("kecamatan")      val kecamatan: String? = null,
+    @SerializedName("kota")           val kota: String? = null,
+    @SerializedName("provinsi")       val provinsi: String? = null,
+    @SerializedName("kode_pos")       val kodePos: String? = null,
+    @SerializedName("latitude")       val latitude: Double? = null,
+    @SerializedName("longitude")      val longitude: Double? = null,
+    @SerializedName("role")           val role: String = "customer",
+    @SerializedName("avatar")               val avatar: String? = null,
+    @SerializedName("branch")               val branch: Branch? = null,
+    @SerializedName("destination_id")       val destinationId: Int? = null,
+    @SerializedName("shipping_destination") val shippingDestination: KomerceDestination? = null,
+    @SerializedName("orders_count")         val ordersCount: Int = 0,
+    @SerializedName("wishlist_count")       val wishlistCount: Int = 0,
+    @SerializedName("created_at")           val createdAt: String? = null
 )
 
 data class LoginRequest(
@@ -57,17 +74,19 @@ data class AuthData(
 // ==================== BRANCH ====================
 
 data class Branch(
-    @SerializedName("branch_id")    val branchId: Int = 0,
-    @SerializedName("user_id")      val userId: Int? = null,
-    @SerializedName("nama_branch")  val namaBranch: String = "",
-    @SerializedName("alamat")       val alamat: String? = null,
-    @SerializedName("kota")         val kota: String? = null,
-    @SerializedName("telepon")      val telepon: String? = null,
-    @SerializedName("logo")         val logo: String? = null,
-    @SerializedName("deskripsi")    val deskripsi: String? = null,
-    @SerializedName("rating_avg")   val ratingAvg: Float = 0f,
-    @SerializedName("status")       val status: String = "pending",
-    @SerializedName("products")     val products: List<Product>? = null
+    @SerializedName("branch_id")      val branchId: Int = 0,
+    @SerializedName("user_id")        val userId: Int? = null,
+    @SerializedName("nama_branch")    val namaBranch: String = "",
+    @SerializedName("alamat")         val alamat: String? = null,
+    @SerializedName("kota")           val kota: String? = null,
+    @SerializedName("telepon")        val telepon: String? = null,
+    @SerializedName("logo")           val logo: String? = null,
+    @SerializedName("deskripsi")      val deskripsi: String? = null,
+    @SerializedName("rating_avg")     val ratingAvg: Float = 0f,
+    @SerializedName("status")               val status: String = "pending",
+    @SerializedName("products")             val products: List<Product>? = null,
+    @SerializedName("destination_id")       val destinationId: Int? = null,
+    @SerializedName("shipping_destination") val shippingDestination: KomerceDestination? = null
 )
 
 // ==================== CATEGORY ====================
@@ -161,7 +180,8 @@ data class CheckoutRequest(
     @SerializedName("alamat_pengiriman") val alamatPengiriman: String,
     @SerializedName("catatan")           val catatan: String? = null,
     @SerializedName("jasa_pengiriman")   val jasaPengiriman: String,
-    @SerializedName("branch_ids")        val branchIds: List<Int>? = null
+    @SerializedName("branch_ids")        val branchIds: List<Int>? = null,
+    @SerializedName("ongkir")            val ongkir: Double? = null
 )
 
 // ==================== PAYMENT ====================
@@ -174,7 +194,8 @@ data class Payment(
     @SerializedName("status")             val status: String = "pending",
     @SerializedName("transaction_id")      val transactionId: String? = null,
     @SerializedName("payment_url")         val paymentUrl: String? = null,
-    @SerializedName("snap_token")          val snapToken: String? = null
+    @SerializedName("snap_token")          val snapToken: String? = null,
+    @SerializedName("bukti_pembayaran")    val buktiPembayaran: String? = null
 )
 
 data class PaymentInitData(
@@ -296,3 +317,29 @@ data class ChatMessage(
     @SerializedName("is_read")     val isRead: Boolean = false,
     @SerializedName("created_at")  val createdAt: String? = null
 )
+
+// ==================== KOMERCE SHIPPING ====================
+data class KomerceDestination(
+    @SerializedName("id")               val id: Int,
+    @SerializedName("label")            val label: String,
+    @SerializedName("province_name")    val provinceName: String?,
+    @SerializedName("city_name")        val cityName: String?,
+    @SerializedName("district_name")    val districtName: String?,
+    @SerializedName("subdistrict_name") val subdistrictName: String?,
+    @SerializedName("postal_code")      val postalCode: String?
+)
+
+data class ShippingCostRequest(
+    @SerializedName("origin")      val origin: Int,
+    @SerializedName("destination") val destination: Int,
+    @SerializedName("weight")      val weight: Int,
+    @SerializedName("courier")     val courier: String
+)
+
+data class ShippingCostOption(
+    @SerializedName("service")     val service: String,
+    @SerializedName("description") val description: String,
+    @SerializedName("costValue")   val costValue: Double,
+    @SerializedName("etd")         val etd: String
+)
+

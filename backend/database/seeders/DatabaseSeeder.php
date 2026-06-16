@@ -10,6 +10,32 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        // Shipping Destinations
+        DB::table('shipping_destinations')->insert([
+            [
+                'id' => 2273,
+                'label' => 'Cilandak, Jakarta Selatan, DKI Jakarta',
+                'province_name' => 'DKI Jakarta',
+                'city_name' => 'Jakarta Selatan',
+                'district_name' => 'Cilandak',
+                'subdistrict_name' => 'Cilandak Barat',
+                'postal_code' => '12430',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'id' => 1234,
+                'label' => 'Coblong, Bandung, Jawa Barat',
+                'province_name' => 'Jawa Barat',
+                'city_name' => 'Bandung',
+                'district_name' => 'Coblong',
+                'subdistrict_name' => 'Dago',
+                'postal_code' => '40135',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]
+        ]);
+
         // Admin
         $adminId = DB::table('users')->insertGetId([
             'nama'       => 'Admin Earth Petshop',
@@ -44,14 +70,15 @@ class DatabaseSeeder extends Seeder
 
         // Customer
         DB::table('users')->insert([
-            'nama'       => 'Budi Santoso',
-            'email'      => 'budi@gmail.com',
-            'password'   => Hash::make('password123'),
-            'role'       => 'customer',
-            'no_hp'      => '081234567893',
-            'alamat'     => 'Jl. Sudirman No. 10, Jakarta',
-            'created_at' => now(),
-            'updated_at' => now(),
+            'nama'           => 'Budi Santoso',
+            'email'          => 'budi@gmail.com',
+            'password'       => Hash::make('password123'),
+            'role'           => 'customer',
+            'no_hp'          => '081234567893',
+            'alamat'         => 'Jl. Sudirman No. 10, Jakarta',
+            'destination_id' => 2273,
+            'created_at'     => now(),
+            'updated_at'     => now(),
         ]);
 
         // Categories
@@ -63,27 +90,29 @@ class DatabaseSeeder extends Seeder
 
         // Branches
         $branch1Id = DB::table('branch')->insertGetId([
-            'user_id'     => $branch1UserId,
-            'nama_branch' => 'Earth Petshop Jakarta Selatan',
-            'alamat'      => 'Jl. Fatmawati No. 25, Jakarta Selatan',
-            'kota'        => 'Jakarta',
-            'telepon'     => '02112345678',
-            'deskripsi'   => 'Cabang utama Earth Petshop di Jakarta Selatan, menyediakan berbagai kebutuhan kucing.',
-            'status'      => 'active',
-            'created_at'  => now(),
-            'updated_at'  => now(),
+            'user_id'        => $branch1UserId,
+            'nama_branch'    => 'Earth Petshop Jakarta Selatan',
+            'alamat'         => 'Jl. Fatmawati No. 25, Jakarta Selatan',
+            'kota'           => 'Jakarta',
+            'telepon'        => '02112345678',
+            'deskripsi'      => 'Cabang utama Earth Petshop di Jakarta Selatan, menyediakan berbagai kebutuhan kucing.',
+            'status'         => 'active',
+            'destination_id' => 2273,
+            'created_at'     => now(),
+            'updated_at'     => now(),
         ]);
 
         $branch2Id = DB::table('branch')->insertGetId([
-            'user_id'     => $branch2UserId,
-            'nama_branch' => 'Earth Petshop Bandung',
-            'alamat'      => 'Jl. Dago No. 80, Bandung',
-            'kota'        => 'Bandung',
-            'telepon'     => '02298765432',
-            'deskripsi'   => 'Cabang Earth Petshop di kota Bandung dengan spesialisasi perawatan dan perlengkapan kucing.',
-            'status'      => 'active',
-            'created_at'  => now(),
-            'updated_at'  => now(),
+            'user_id'        => $branch2UserId,
+            'nama_branch'    => 'Earth Petshop Bandung',
+            'alamat'         => 'Jl. Dago No. 80, Bandung',
+            'kota'           => 'Bandung',
+            'telepon'        => '02298765432',
+            'deskripsi'      => 'Cabang Earth Petshop di kota Bandung dengan spesialisasi perawatan dan perlengkapan kucing.',
+            'status'         => 'active',
+            'destination_id' => 1234,
+            'created_at'     => now(),
+            'updated_at'     => now(),
         ]);
 
         // Products - Branch 1
